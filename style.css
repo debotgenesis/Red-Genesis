@@ -877,12 +877,22 @@ header .brand svg {
   font-size: 13px;
 }
 .header-actions {display:flex;align-items:center;gap:clamp(4px,1vw,20px)}
-.social-x {display:grid;place-items:center;width:36px;height:40px}
-@media(min-width:821px) and (max-width:1200px){
+.social-git,.social-x {display:grid;place-items:center;width:36px;height:40px}
+@media(min-width:821px) and (max-width:1350px){
   header nav {position:static;transform:none;gap:1.45vw}
 }
-@media(max-width:400px){
+@media(max-width:440px){
   header {padding:0 3vw;gap:6px}
   header .brand {min-width:91px}
   #wallet {font-size:12px;gap:5px;padding:6px}
+}
+@media(max-width:360px){
+  .header-actions {gap:1px}
+  .header-actions a {width:29px}
+  #wallet svg {display:none}
+  header .brand {min-width:82px}
+}
+@media(min-width:821px) and (max-width:930px){
+  header nav {gap:1vw;font-size:12px}
+  .header-actions {gap:2px}
 }
