@@ -6,7 +6,8 @@
     "test": "node --test",
     "dev": "node server.js",
     "start": "node server.js --prod",
-    "build": "vite build"
+    "build": "vite build",
+    "benchmark": "node scripts/benchmark.js"
   },
   "keywords": [],
   "author": "Red Genesis",
