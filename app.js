@@ -829,3 +829,18 @@ async function route(e) {
 }
 window.onhashchange = route;
 route();
+
+const mintCopy = document.getElementById("copy-mint");
+let mintTimer;
+mintCopy.onclick = async () => {
+  const address = document.getElementById("mint-address");
+  try {
+    await navigator.clipboard.writeText(address.textContent);
+    mintCopy.textContent = "Copied";
+  } catch {
+    window.getSelection().selectAllChildren(address);
+    mintCopy.textContent = "Selected";
+  }
+  clearTimeout(mintTimer);
+  mintTimer = setTimeout(() => { mintCopy.textContent = "Copy"; }, 2000);
+};
