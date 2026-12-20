@@ -921,3 +921,11 @@ header .brand svg {
 @media(min-width:821px){header nav{position:static;transform:none;gap:clamp(8px,1.5vw,30px)}}
 @media(min-width:821px) and (max-width:1020px){header nav{font-size:12px;gap:8px}header .brand{min-width:92px}header .header-actions{gap:0}}
 @media(max-width:850px){.arenaLayout{grid-template-columns:100%}.arenaLayout .panel{padding:14px}.arenaLayout .row{gap:6px}}
+.swarmBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;font:14px Mono}
+.swarmBar strong{color:#ff563d;text-transform:uppercase}
+.swarmBar input{accent-color:#ff3016;width:auto}
+#radioLog{white-space:pre-line;font:12px/1.7 Mono;color:#bbb}
+#fleet{gap:10px}
+#fleet .panel{padding:14px;gap:10px}
+#fleet .btn{font-size:13px;padding:6px 10px}
+#fleet .radio[aria-pressed=true]{color:#91e5f0;border-color:#336269}

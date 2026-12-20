@@ -18,7 +18,7 @@ export function field(seed) {
   return walls;
 }
 // A* on (cell, tick). Waiting is legal. Reserve each previous route, including reverse edges.
-export function plan(start, goal, tick, walls, paths, roughness = 0) {
+export function plan(start, goal, tick, walls, paths, roughness = 0, penalty) {
   const estimate = ([x, y]) => Math.abs(goal[0] - x) + Math.abs(goal[1] - y);
   const open = [{ p: start, t: 0, c: 0, f: estimate(start) }],
     seen = new Map();
@@ -71,7 +71,10 @@ export function plan(start, goal, tick, walls, paths, roughness = 0) {
       )
         continue;
       const cost =
-        c + 1 + roughness * (Math.sin(x * 0.62 + y * 0.77) + 1) * 0.5;
+        c +
+        1 +
+        (penalty ? penalty(x, y) : 0) +
+        roughness * (Math.sin(x * 0.62 + y * 0.77) + 1) * 0.5;
       open.push({ p: q, t: t + 1, c: cost, f: cost + estimate(q), prev: node });
     }
   }

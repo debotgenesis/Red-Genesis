@@ -86,3 +86,9 @@ On a compatible RTX 6000 Linux host with NVIDIA Isaac Lab v2.3.0, Isaac Sim, RSL
 ```
 
 The recorder instruments the upstream train.py in memory. It requests 60 iterations × 24 steps × 256 environments. A boundary termination keeps robots within their cells. Review the fixed overhead video for visibility, verify GPU logs and training output, and check the checkpoint before publication. The 60 iterations are a training excerpt, not a guarantee of convergence. To preview, select both training.mp4 and run.json in Arena. To stage a reviewed run, execute `node arena/publish.js genesis-run` and build again. Keep policy.pt private. File hashes detect changes, not hardware provenance.
+
+### Phase 2 · Swarm intelligence
+
+[Mission Control](https://debot.science/#missions) opens in a full-course view. Toggle an individual radio to test leadership changes. The radio links checkbox controls visibility only. Each simulated robot scans a four-cell radius and shares terrain updates with reachable teammates at navigation ticks. The message counter counts changed map reports per receiving peer. The leader gets first route reservation, selected by estimated battery, health and progress with a handoff margin. Adaptive routing switches between compact and spread lane preferences based on reported rocks ahead. Obstacles, moving hazards and teammate reservations take priority over formation. If a replan fails, the previous safe route stays active.
+
+This is single-browser coordination, with an independent safety planner that knows the full course. Losing radio contact does not disable obstacle avoidance. Battery is a 100 kJ simulated work budget. Health is a heuristic derived from upright stability, estimated work and falls, not a hardware diagnostic.

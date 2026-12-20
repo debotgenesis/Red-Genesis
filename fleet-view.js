@@ -102,7 +102,35 @@ export function arena(container, bots, colors) {
   }
   let previous = "",
     priorSize = 0;
-  function render(frames, time, mode) {
+  const radios = team.map(() => {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.BufferAttribute(new Float32Array(6), 3));
+    const line = new T.Line(
+      geo,
+      new T.LineDashedMaterial({
+        color: 0x86ebff,
+        transparent: true,
+        opacity: 0.9,
+        dashSize: 0.6,
+        gapSize: 0.32,
+      }),
+    );
+    line.frustumCulled = false;
+    root.add(line);
+    return line;
+  });
+  function render(frames, time, mode, swarm) {
+    radios.forEach((line, i) => {
+      line.visible = !!swarm?.links.includes(i);
+      if (!line.visible) return;
+      const pos = line.geometry.attributes.position;
+      [swarm.leader, i].forEach((j, k) => {
+        const p = frames[j].body.position;
+        pos.setXYZ(k, p.x, p.y + 0.32, p.z);
+      });
+      pos.needsUpdate = true;
+      line.computeLineDistances();
+    });
     const center = v();
     const sync = (mesh, p) => {
       mesh.position.copy(p.position);
@@ -119,7 +147,7 @@ export function arena(container, bots, colors) {
       const p = b.body.position;
       center.addScaledVector(p, 0.25);
       b.halo.position.set(p.x, 0.061, p.z);
-      b.label.position.set(p.x, p.y + (Number(mode)>=0 ? 0.67 : 1.15), p.z);
+      b.label.position.set(p.x, p.y + (Number(mode) >= 0 ? 0.67 : 1.15), p.z);
     });
     hazards(time).forEach((p, i) => {
       const { x, z } = coord(p);

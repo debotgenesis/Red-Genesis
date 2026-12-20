@@ -1,3 +1,4 @@
+import { createSwarm } from "./swarm.js";
 import { arena } from "./fleet-view.js";
 import { fleet, steps, coord, cell } from "./fleet.js";
 import { team, units, key, hazards, field, width, height } from "./planner.js";
@@ -18,14 +19,14 @@ export function missions({
   const $ = (id) => document.getElementById(id);
   box.innerHTML =
     top(
-      "05 / Quadruped training",
+      "05 / Swarm intelligence",
       "Mission control",
       select() +
         button("next", "New course") +
         button("reset", "Reset") +
         button("go", "Run mission", "solid"),
     ) +
-    `<div class="lab"><div class="group"><div class="panel group"><div class="between"><span class="tag" id="sector"></span><span class="micro" id="tick"></span></div><div id="space" style="height:clamp(310px,50vh,680px);overflow:hidden"></div><div class="between"><select id="cam" aria-label="Mission camera"><option value="squad">Squad</option><option value="all">Full course</option>${units.map((u, i) => '<option value="' + i + '">Follow ' + u + "</option>").join("")}</select><small id="speedRead"></small><select aria-label="Playback speed" id="rate"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select></div><small>Drag to orbit · Scroll to zoom · Amber cylinders move across the course</small><details open><summary>Route editor</summary><canvas id="grid" width="1550" height="850" style="width:100%;cursor:crosshair" aria-label="Fleet routes with moving obstacles"></canvas></details><div class="between"><small>■ Rock　 ◈ Moving hazard　 ◎ Destination</small><output id="reroutes"></output></div></div><p>Click a cell to add or remove a rock. Each unit must reach its matching beacon without crossing another robot or a moving hazard.</p></div><aside class="group"><h3>Training squad</h3><div id="fleet" class="group"></div></aside></div><div class="panel group" style="margin-top:22px"><div class="between"><h3>Gait adaptation</h3>${button("train", "Train four robots", "solid")}</div><p id="training">Test six gait variants per unit on this course’s terrain seed. Keep the best fitness and replay the winning gait in the laboratory.</p><small>Four articulated robots share a physics world. Assisted steering and balance track the planned routes. Foot contacts, joints, rocks and moving hazards use 3D physics. Training compares six-second gait trials. Reset after training to apply new gaits.</small></div>`;
+    `<div class="lab"><div class="group"><div class="panel group"><div class="between"><span class="tag" id="sector"></span><span class="micro" id="tick"></span></div><div class="swarmBar"><strong id="leader"></strong><label>Formation <select id="formation"><option value="auto">Adaptive</option><option value="spread">Spread</option><option value="compact">Compact</option></select></label><label><input id="links" type="checkbox" checked> Radio links</label></div><div id="space" style="height:clamp(310px,50vh,680px);overflow:hidden"></div><div class="between"><select id="cam" aria-label="Mission camera"><option value="squad">Squad</option><option value="all" selected>Full course</option>${units.map((u, i) => '<option value="' + i + '">Follow ' + u + "</option>").join("")}</select><small id="speedRead"></small><select aria-label="Playback speed" id="rate"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select></div><small>Drag to orbit · Scroll to zoom · Amber cylinders move across the course</small><div class="between"><small id="coverage"></small><small id="packets"></small></div><details open><summary>Route editor</summary><canvas id="grid" width="1550" height="850" style="width:100%;cursor:crosshair" aria-label="Fleet routes with moving obstacles"></canvas></details><div class="between"><small>Shaded cells = scanned　■ Rock　 ◈ Moving hazard　 ◎ Destination</small><output id="reroutes"></output></div></div><p>Click a cell to add or remove a rock. Each unit must reach its matching beacon without crossing another robot or a moving hazard.</p></div><aside class="group"><h3>Swarm telemetry</h3><div id="fleet" class="group"></div><div class="panel group"><span class="micro">Radio log</span><output id="radioLog"></output><small>Simulated onboard radios. Toggle a radio to test leader handoff. Offline units retain safety routing. Battery estimates assume 100 kJ per robot. Mechanical health estimates use stability, work and falls.</small></div></aside></div><div class="panel group" style="margin-top:22px"><div class="between"><h3>Gait adaptation</h3>${button("train", "Train four robots", "solid")}</div><p id="training">Test six gait variants per unit on this course’s terrain seed. Keep the best fitness and replay the winning gait in the laboratory.</p><small>Four articulated robots share a physics world. Assisted steering and balance track the planned routes. Foot contacts, joints, rocks and moving hazards use 3D physics. Training compares six-second gait trials. Reset after training to apply new gaits.</small></div>`;
   let seed = active.seed,
     t,
     points,
@@ -50,6 +51,50 @@ export function missions({
     acc = 0,
     queued = null,
     blocked = false;
+  let swarm;
+  function report() {
+    $("leader").textContent =
+      (units[swarm.leader] || "No leader") + " / " + swarm.formation;
+    $("coverage").textContent =
+      "Shared map · " + swarm.shared.size + " / " + width * height + " cells";
+    $("packets").textContent = swarm.packets + " map messages";
+    $("radioLog").textContent = swarm.events.join("\n");
+    swarm.stats.forEach((r, i) => {
+      $("health" + i).textContent =
+        "Battery " +
+        r.charge.toFixed(1) +
+        "% · Health " +
+        r.health.toFixed(1) +
+        "%";
+      $("radio" + i).textContent = swarm.radios[i]
+        ? swarm.leader === i
+          ? "Leader · on"
+          : "Radio on"
+        : "Radio off";
+      $("radio" + i).setAttribute("aria-pressed", swarm.radios[i]);
+    });
+  }
+  function coordinate(force = false) {
+    const prev = swarm.formation,
+      old = swarm.leader;
+    swarm.mode = $("formation").value;
+    swarm.sense(points, walls, frames, t);
+    if (
+      !blocked &&
+      (force || prev !== swarm.formation || old !== swarm.leader || t % 6 === 0)
+    ) {
+      const from = n ? paths.map((r) => r[1] || r[0]) : points;
+      const proposed = swarm.routes(from, t + (n ? 1 : 0), walls);
+      if (!proposed) swarm.log("Holding last safe routes");
+      else if (n) queued = proposed;
+      else paths = proposed;
+    }
+    report();
+  }
+  $("formation").onchange = () => {
+    coordinate(true);
+    view.course(walls, paths);
+  };
   function prepare() {
     sim?.free();
     view?.dispose();
@@ -85,6 +130,7 @@ export function missions({
       paths = queued;
       queued = null;
     }
+    coordinate();
     view.course(walls, paths);
     blocked = frames.some((r, i) => {
       const p = r.body.position,
@@ -108,7 +154,12 @@ export function missions({
       }
     }
     last = stamp;
-    view.render(frames, t + n / steps, $("cam").value);
+    view.render(
+      frames,
+      t + n / steps,
+      $("cam").value,
+      $("links").checked ? swarm : null,
+    );
     $("speedRead").textContent =
       frames[0].time.toFixed(1) +
       " s · " +
@@ -124,6 +175,8 @@ export function missions({
           : "rgba(172,94,65," +
             (0.11 + 0.06 * Math.sin(x * 0.62 + y * 0.77)) +
             ")";
+        if (swarm.shared.has(key([x, y])))
+          c.fillStyle = walls.has(key([x, y])) ? "#ae6950" : "#193332";
         c.fillRect(50 * x + 1, 50 * y + 1, 48, 48);
       }
     paths.forEach((r, i) => {
@@ -189,7 +242,10 @@ export function missions({
     }
     $("sector").textContent = active.world + " / Seed " + seed;
     $("go").textContent = "Run mission";
+    swarm = createSwarm();
     prepare();
+    coordinate(true);
+    view.course(walls, paths);
     draw(performance.now());
   }
   function squad() {
@@ -204,16 +260,23 @@ export function missions({
     $("fleet").innerHTML = units
       .map(
         (name, i) =>
-          `<div class="panel group"><div class="between"><h3 style="color:${colors[i]}">${name}</h3><small id="dist${i}"></small></div><div class="between"><small id="fit${i}">Gait 00</small>${button("view" + i, "Open lab")}</div></div>`,
+          `<div class="panel group"><div class="between"><h3 style="color:${colors[i]}">${name}</h3><small id="dist${i}"></small></div><div class="between"><small id="fit${i}">Gait 00</small>${button("view" + i, "Open lab")}</div><small id="health${i}"></small><button class="btn radio" id="radio${i}" aria-label="Toggle ${name} radio"></button></div>`,
       )
       .join("");
-    bots.forEach(
-      (b, i) =>
-        ($("view" + i).onclick = () => {
-          choose(bots[i]);
-          location.hash = "laboratory";
-        }),
-    );
+    bots.forEach((b, i) => {
+      $("radio" + i).onclick = () => {
+        swarm.radios[i] = !swarm.radios[i];
+        swarm.log(
+          units[i] + (swarm.radios[i] ? " connected" : " disconnected"),
+        );
+        coordinate(true);
+        view.course(walls, paths);
+      };
+      $("view" + i).onclick = () => {
+        choose(bots[i]);
+        location.hash = "laboratory";
+      };
+    });
   }
   squad();
   reset();
@@ -254,17 +317,19 @@ export function missions({
     if (changed.has(k)) changed.delete(k);
     else changed.add(k);
     const plan = n
-      ? team(
+      ? swarm.routes(
           paths.map((r) => r[1] || r[0]),
           t + 1,
           changed,
         )
-      : team(points, t, changed);
+      : swarm.routes(points, t, changed);
     if (!plan) return note("No safe route found. Course unchanged.");
     if (n) queued = plan;
     else paths = plan;
     walls = changed;
     sim.edit(walls);
+    swarm.log("Operator edited terrain");
+    coordinate(true);
     view.course(walls, paths);
     count++;
   };
