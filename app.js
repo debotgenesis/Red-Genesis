@@ -1,3 +1,4 @@
+import { premium } from "./premium.js";
 import "./style.css";
 import { init, create, limits, valid, genome, breed } from "./physics.js";
 import { evaluate } from "./evolve.js";
@@ -249,7 +250,7 @@ async function lab(evo, v, auto) {
     .join(
       "",
     )}${button("random", "Generate new robot")}${button("reset", "Restore R3D-01")}`;
-  const settings = `<h3>Natural selection</h3>${["Population", "Generations", "Mutation %"].map((s, i) => `<label class="between">${s}<input style="width:88px" id="p${i}" type="number" min="${[2, 1, 0][i]}" max="${[64, 50, 100][i]}" required value="${[8, 5, 10][i]}"></label>`).join("")}${button("run", "Start evolution", "solid")}<p id="status">The highest scoring robot seeds the next generation.</p><div class="micro">Best fitness</div><div id="fitness"></div><div class="list scroll" id="history"></div>`;
+  const settings = `<a class="btn" href="#train">Train-to-Burn · 0.01 SOL</a><h3>Natural selection</h3>${["Population", "Generations", "Mutation %"].map((s, i) => `<label class="between">${s}<input style="width:88px" id="p${i}" type="number" min="${[2, 1, 0][i]}" max="${[64, 50, 100][i]}" required value="${[8, 5, 10][i]}"></label>`).join("")}${button("run", "Start evolution", "solid")}<p id="status">The highest scoring robot seeds the next generation.</p><div class="micro">Best fitness</div><div id="fitness"></div><div class="list scroll" id="history"></div>`;
   box.innerHTML =
     heading +
     `<div class="lab"><div class="group">${evo ? "" : toolbar}<div class="view"><div id="model"></div><div class="hud"><div class="between"><span class="micro" id="id"></span><select id="angle" aria-label="View"><option>front</option><option>side</option><option>overhead</option><option>orbit</option>${evo ? "" : '<option value="track">Cinematic</option><option value="optic">Robot camera</option><option value="joint">Joint close-up</option>'}</select></div><div class="between">${button("pause", "Pause")}<span id="clock" class="mono"></span></div></div></div><input aria-label="Replay" type="range" id="seek" min="0" max="359"><div class="stats">${["Distance", "Speed", "Stability", "Est. work"].map((s, i) => `<div><span class="micro">${s}</span><strong id="m${i}"></strong></div>`).join("")}</div>${evo ? "" : instruments}<div class="split"><div class="panel group"><h3>Neural drive</h3>${evo ? "" : '<canvas id="net" width="520" height="210" style="width:100%"></canvas>'}<div class="bars">${times(8, (i) => `<i id="a${i}"></i>`)}</div><small>Absolute activation / 8 motor channels</small></div><div class="panel group"><div class="between"><h3>Displacement</h3><output id="result"></output></div><div id="trace"></div></div></div></div><aside class="panel group">${evo ? settings : editor}<small>Rapier physics · 60 Hz · 6 s per trial<br>Drag to rotate the camera. Scroll to zoom.</small></aside></div>`;
@@ -789,7 +790,7 @@ async function route(e) {
   const page = location.hash.slice(1),
     labMode = page === "laboratory" || page === "evolution";
   const overview =
-    !labMode && !["research", "genomes", "missions"].includes(page);
+    !labMode && !["research", "genomes", "missions", "train"].includes(page);
   $("nav").classList.remove("open");
   for (const a of $("nav").children)
     a.classList.toggle(
@@ -804,6 +805,7 @@ async function route(e) {
     await init();
     if (v !== version) return;
     if (overview) home();
+    else if (page === "train") premium({box,record:record(active),choose,connect,who:()=>user});
     else if (labMode) await lab(page === "evolution", v, !!e?.oldURL);
     else if (page === "genomes") await genomes(v);
     else if (page === "missions") {

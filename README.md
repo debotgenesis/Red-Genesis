@@ -68,3 +68,9 @@ Registration puts a SHA-256 fingerprint in a Solana mainnet memo. The full recor
 Saved designs remain in browser storage until published. The local registry defaults to `~/.r3d/registry.sqlite`. Set `R3D_DATA` to override the directory, `PORT` for the local server or `SOLANA_RPC` for a mainnet endpoint. For Vercel, connect a private Blob store with `BLOB_READ_WRITE_TOKEN` on the server. Registered records are publicly readable through the API.
 
 See [security and wallet behavior](SECURITY.md), [contributing](CONTRIBUTING.md) and the [ISC license](LICENSE).
+
+### Train-to-Burn
+
+[Open training](https://debot.science/#train). Free browser evolution remains available. A premium 0.01 SOL batch runs 3 generations of 8 candidates independently on Mars, Earth and the Moon. Reopen the same browser to resume a pending payment. Keep the signature and browser data until results load. A public memo commits to the starting record. The server checks the finalized payer, transfer, memo and signature before running physics. Results are server computations, not on-chain proofs.
+
+All SOL goes to `EkN8FrGwiV7VixZ4D9BKuQhyHzPFZ4n6vGeKmSVQgtaD`. Allocations are accounting entries, not enforced escrow. Per batch, 0.005 SOL is reserved for buyback, 0.0025 for compute, 0.0015 for research and 0.001 for treasury. The operator distributes funds manually. For burn attribution, buy exactly 0.005 native SOL worth of R3D through the original Raydium CP pool, review the purchase in reserve wallet tools, then approve an SPL BurnChecked transaction for the received amount. Other routes are unsupported. A burn receipt proves a matching burn, not the provenance of fungible treasury SOL. The public panel samples up to 16 batches. Production uses private Vercel Blob storage, development training receipts are in memory.

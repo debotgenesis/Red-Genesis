@@ -907,3 +907,4 @@ header .brand svg {
 .mint-bar a:hover {text-decoration:underline}
 #copy-mint {font:inherit; color:#fff; background:#181818; border:1px solid #484848; padding:6px 10px; cursor:pointer}
 @media(max-width:560px){.mint-bar{font-size:11px; gap:8px; padding:10px}}
+@media(max-width:600px){.mint-bar{flex-wrap:wrap}.mint-bar #mint-address{width:100%;text-align:center;order:2}}

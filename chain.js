@@ -82,7 +82,7 @@ export async function fingerprint(record) {
     (x) => x.toString(16).padStart(2, "0"),
   ).join("");
 }
-async function api(path, body) {
+export async function api(path, body) {
   const r = await fetch("/api/" + path, {
     cache: "no-store",
     signal: AbortSignal.timeout(18000),
@@ -116,7 +116,10 @@ async function execute(makeInstruction, data) {
           { blockhash, lastValidBlockHeight: BigInt(lastValidBlockHeight) },
           m,
         ),
-      (m) => appendTransactionMessageInstruction(makeInstruction(payer), m),
+      (m) =>
+        [makeInstruction(payer)]
+          .flat()
+          .reduce((msg, ix) => appendTransactionMessageInstruction(ix, msg), m),
     );
     const transaction = Uint8Array.from(
       getTransactionEncoder().encode(compileTransaction(msg)),
@@ -199,4 +202,39 @@ export async function resume(sig, data) {
     e.signature = sig;
     throw e;
   }
+}
+
+import { fee, treasury, mint, tag, burnTag } from "./train.js";
+import { getBurnCheckedInstruction } from "@solana-program/token";
+export function payBatch(payer, hash, record) {
+  if (!selected || selected.account.address !== payer || payer === treasury)
+    throw Error("Connect a buyer wallet.");
+  return execute(
+    (source) => [
+      getTransferSolInstruction({
+        source: createNoopSigner(source),
+        destination: address(treasury),
+        amount: BigInt(fee),
+      }),
+      getAddMemoInstruction({ memo: tag(hash) }),
+    ],
+    { training: true, record, hash },
+  );
+}
+export function burnPurchase(purchase, output) {
+  if (selected?.account.address !== treasury)
+    throw Error("Connect the reserve wallet.");
+  return execute(
+    (source) => [
+      getBurnCheckedInstruction({
+        account: address(output.account),
+        mint: address(mint),
+        authority: createNoopSigner(source),
+        amount: BigInt(output.amount),
+        decimals: 6,
+      }),
+      getAddMemoInstruction({ memo: burnTag(purchase) }),
+    ],
+    { training: true },
+  );
 }

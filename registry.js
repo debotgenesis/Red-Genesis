@@ -99,28 +99,36 @@ function handle(fn) {
     try {
       await fn(req, res);
     } catch (e) {
-      res
-        .status(e.validation ? 400 : 503)
-        .json({
-          error: e.validation
-            ? e.message
-            : "Mainnet or registry unavailable. Try again shortly.",
-        });
+      res.status(e.validation ? 400 : 503).json({
+        error: e.validation
+          ? e.message
+          : "Mainnet or registry unavailable. Try again shortly.",
+      });
     }
   };
 }
 router.get(
   "/registry",
-  handle(async(req,res)=>res.json(await store.all()))
+  handle(async (req, res) => res.json(await store.all())),
 );
 router.post(
   "/prepare",
   handle(async ({ body }, res) => {
     check(body);
-    if (body.recipient !== undefined)
+    if (body.training === true) {
+      if (body.record) {
+        validate(body.record);
+        check((await fingerprint(body.record)) === body.hash);
+      }
+      check(
+        process.env.BLOB_READ_WRITE_TOKEN || !process.env.VERCEL,
+        "Receipt storage unavailable.",
+      );
+      await lookup("health");
+    } else if (body.recipient !== undefined)
       check(
         encoded(body.recipient, 32) &&
-          (await store.all()).some(x=>x.address===body.recipient),
+          (await store.all()).some((x) => x.address === body.recipient),
         "Author is not registered.",
       );
     else {
@@ -141,7 +149,7 @@ router.post(
     validate(record);
     check(encoded(signature, 64) && encoded(address, 32));
     const hash = await fingerprint(record);
-    const row=await store.find(signature);
+    const row = await store.find(signature);
     if (row) {
       check(row.hash === hash && row.address === address);
       return res.json({ signature });
@@ -169,8 +177,113 @@ router.post(
       ),
       "No matching genome memo.",
     );
-    await store.add({signature,address,hash,record});
+    await store.add({ signature, address, hash, record });
     res.json({ signature });
   }),
 );
 export default router;
+
+import { paid, purchaseOutput, burned, treasury, allocation } from "./train.js";
+import { lookup, saveOnce } from "./storage.js";
+import { init } from "./physics.js";
+import { evolve } from "./evolve.js";
+async function finalized(sig) {
+  check(encoded(sig, 64), "Invalid transaction signature.");
+  await mainnet();
+  const tx = await rpc("getTransaction", sig, {
+    commitment: "finalized",
+    encoding: "jsonParsed",
+    maxSupportedTransactionVersion: 0,
+  });
+  if (tx) check(tx.transaction.signatures[0] === sig, "Unexpected signature.");
+  return tx;
+}
+router.post(
+  "/training",
+  handle(async ({ body }, res) => {
+    const { signature, record, address } = body;
+    validate(record);
+    check(encoded(address, 32) && encoded(signature, 64));
+    const hash = await fingerprint(record);
+    const saved = await lookup("batch-" + signature);
+    if (saved) {
+      check(saved.hash === hash && saved.address === address);
+      return res.json(saved);
+    }
+    const tx = await finalized(signature);
+    if (!tx) return res.status(202).json({ pending: true });
+    check(
+      paid(tx, address, hash),
+      "Payment does not match this robot or payer.",
+    );
+    await init();
+    const results = [];
+    for (const world of ["Mars", "Earth", "Moon"]) {
+      let g = record.g;
+      const scores = [];
+      for (let j = 0; j < 3; j++) {
+        const result = evolve({
+          world,
+          g,
+          seed: record.seed,
+          generation: record.generation + j,
+          population: 8,
+          mutation: 0.1,
+        });
+        scores.push(result.score);
+        g = result.g;
+      }
+      results.push({ world, g, scores });
+    }
+    res.json(
+      await saveOnce("batch-" + signature, {
+        signature,
+        address,
+        hash,
+        results,
+        allocation,
+        slot: tx.slot,
+      }),
+    );
+  }),
+);
+router.post(
+  "/burn",
+  handle(async ({ body }, res) => {
+    const { payment, purchase, signature } = body;
+    check(encoded(payment, 64) && encoded(purchase, 64));
+    const receipt = await lookup("batch-" + payment);
+    check(receipt, "Complete the paid batch first.");
+    const done = await lookup("burn-" + payment);
+    if (done) return res.json(done);
+    const buy = await finalized(purchase);
+    const output = purchaseOutput(buy);
+    check(
+      output && buy.slot >= receipt.slot,
+      "Expected a finalized reserve wallet purchase after payment.",
+    );
+    const used = await lookup("buy-" + purchase);
+    check(!used || used.payment === payment, "Purchase already assigned.");
+    if (!signature) return res.json(output);
+    const tx = await finalized(signature);
+    if (!tx) return res.status(202).json({ pending: true });
+    check(
+      tx.slot >= buy.slot && burned(tx, purchase, output),
+      "Burn does not match the received R3D.",
+    );
+    check((await saveOnce("buy-" + purchase, { payment })).payment === payment);
+    res.json(
+      await saveOnce("burn-" + payment, {
+        payment,
+        purchase,
+        signature,
+        ...output,
+      }),
+    );
+  }),
+);
+import { recentBatches } from "./storage.js";
+router.get(
+  "/training",
+  handle(async (req, res) => res.json(await recentBatches())),
+);
