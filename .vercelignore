@@ -1,0 +1,5 @@
+/*.png
+*.test.js
+.env*
+dist
+node_modules

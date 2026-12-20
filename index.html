@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R3D / Red Genesis · Debot Science</title>
+    <link rel="icon" href="/logo.svg?v=4" />
+    <link rel="preload" as="image" href="/Mars.png" />
+    <meta name="theme-color" content="#050505" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#overview"
+        ><img src="/logo.svg?v=4" alt="" /><svg
+          viewBox="0 0 106 30"
+          aria-label="R3D"
+        >
+          <path
+            fill="currentColor"
+            fill-rule="evenodd"
+            d="M0 29V1h24q10 0 10 9 0 6-6 8l8 11H24l-7-10H10v10Zm10-17h12q4 0 4-2.3T22 7H10ZM36 10Q36 0 51 0h4q14 0 14 8 0 4-5 6 6 1 6 7 0 9-15 9h-4q-16 0-16-10h10q0 3 9 3 6 0 6-2.5T54 18h-6v-6h6q5 0 5-2.5T53 7q-7 0-7 3ZM72 1h18Q106 1 106 15T90 29H72Zm10 7v14h7q7 0 7-7t-7-7Z"
+          /></svg
+      ></a>
+      <nav id="nav">
+        <a href="#overview">Overview</a><a href="#laboratory">Laboratory</a
+        ><a href="#evolution">Evolution</a><a href="#genomes">Genomes</a
+        ><a href="#missions">Missions</a><a href="#research">Research</a>
+      </nav>
+      <div class="header-actions">
+        <a class="social-x" href="https://x.com/debotscience" target="_blank" rel="noopener noreferrer" aria-label="Follow @debotscience on X" title="@debotscience on X">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-7.36 8.42L23.3 22h-6.78l-5.31-6.94L5.14 22H2l7.75-8.86L1.45 2H8.4l4.8 6.34L18.9 2ZM17.6 20h1.84L7.38 3.91H5.4L17.6 20Z"/></svg>
+        </a>
+      <button id="wallet">
+        <svg width="24" height="20" viewBox="0 0 24 20">
+          <path
+            fill="currentColor"
+            d="M4 1H24L20 5H0ZM0 8H20L24 12H4ZM4 15H24L20 19H0Z"
+          /></svg
+        ><span>Connect wallet</span></button
+      ></div><button id="hamb" aria-label="Menu">☰</button>
+    </header>
+    <main id="overview">
+      <section class="hero">
+        <div class="photo">
+          <img
+            id="planet"
+            src="/Mars.png"
+            alt="R3D quadruped on rocky ground"
+          /><canvas id="dust"></canvas>
+          <div id="lens"></div>
+          <svg
+            class="annotation"
+            viewBox="0 0 1918 820"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M752 306h121l159 93"
+              fill="none"
+              stroke="white"
+              stroke-width="1.3"
+            />
+            <circle cx="1032" cy="399" r="6" fill="white" />
+            <text
+              x="752"
+              y="296"
+              fill="white"
+              style="font: 500 18px Mono; letter-spacing: 1px"
+            >
+              ACTUATOR 04
+            </text>
+          </svg>
+        </div>
+        <span class="fig mono">FIG. 01　/　QUADRUPED</span>
+        <div class="pitch">
+          <div class="kicker mono">Debot Science</div>
+          <h1>Red<br />Genesis<i></i></h1>
+          <p>Design robotic organisms, evolve neural controllers and train autonomous quadrupeds to navigate <span id="where">the Martian frontier.</span></p>
+          <div class="buttons">
+            <a class="solid" href="#missions/run"
+              ><b class="dots"></b>Enter laboratory</a
+            ><a href="#evolution"><b class="play"></b>Watch evolution</a>
+          </div>
+        </div>
+        <div class="slides">
+          <span class="mono" id="slideLabel">01 / 03</span>
+          <div id="slides"></div>
+        </div>
+      </section>
+      <div class="strip">
+        <div class="metric">
+          <svg
+            viewBox="0 0 185 106"
+            class="bot"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.45"
+          >
+            <defs>
+              <g id="limb">
+                <path
+                  d="M0 0l-23 24 4 7-17 25-1 9h9l-1-8 21-26 1-5L8 4zM-21 26l12 2M-32 56l6 2M-18 29l-14 23M-3 5l-15 18"
+                />
+                <circle r="8" />
+                <circle r="4" />
+                <circle cx="-15" cy="28" r="4" />
+              </g>
+            </defs>
+            <use href="#limb" x="46" y="38" />
+            <use href="#limb" x="71" y="38" />
+            <use href="#limb" transform="translate(122 37) scale(-.8 1)" />
+            <use href="#limb" transform="translate(139 35) scale(-1 1)" />
+            <path
+              d="M26 34L43 17 67 11H127L153 16 164 21V33L139 45H53ZM37 32l30-14 60-2 29 8-11 11-76 4ZM48 15h69v-5H73zM104 10V3h23v8M50 26l19-5h23v14H71ZM98 21h28l12 8-12 6H98ZM31 32L50 35 39 25M141 18l16 5M73 23h15v9H73ZM105 24h12v5h-12Z"
+            />
+          </svg>
+          <div><label>Organism</label><strong id="robotId">R3D-01</strong></div>
+        </div>
+        <div class="metric">
+          <div>
+            <label>Generation</label><strong id="generation">0000</strong>
+          </div>
+          <svg viewBox="0 0 110 60" id="bars"></svg>
+        </div>
+        <div class="metric">
+          <div>
+            <label>Gait stability</label><strong id="stability">—</strong>
+          </div>
+          <svg viewBox="0 0 160 60" id="wave"></svg>
+        </div>
+        <div class="metric">
+          <div>
+            <label>Gravity</label><strong id="gravity">3.71 m/s²</strong>
+          </div>
+          <svg
+            viewBox="-51 -51 102 102"
+            id="globe"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+          ></svg>
+        </div>
+      </div>
+    </main>
+    <main id="workspace" hidden></main>
+    <dialog id="dialog">
+      <button id="close" aria-label="Close">×</button>
+      <div id="modal"></div>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

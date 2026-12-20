@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 106" fill="none" stroke="#ff391d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="R3D quadruped">
+<style>
+@media(max-width:90px){svg{stroke-width:5.4}.micro{display:none}}
+@media(max-width:40px){svg{stroke-width:8}.fine{display:none}}
+</style>
+<defs>
+<g id="pair">
+<path d="M57 47 42 67l11 25h9l-7-24 13-21" stroke-width="3.5"/>
+<path d="M53 92l-4 8h15l-2-8" />
+<path d="m45 66 9 2" class="fine"/>
+<path d="M33 40 9 62q-3 4 0 9l14 22h9L21 68l25-21"/>
+<circle cx="42" cy="37" r="10"/>
+<circle class="fine" cx="42" cy="37" r="3" fill="#ff391d" stroke="none"/>
+<path d="M23 93l-5 7h16l-2-7"/>
+<path class="fine" d="m11 61 10 7"/>
+</g>
+</defs>
+<path d="M31 38H17l-7-7 6-10 24-7h79l23 6 6 11-9 7h-10M52 39h56"/>
+<path d="M67 14V6h26v8"/>
+<path d="M52 47h56" class="fine"/>
+<path d="M19 27h9m34 2 4-7m9 7 4-7m9 7 4-7"/>
+<path d="M133 27h5" class="micro"/>
+<use href="#pair"/><use href="#pair" transform="translate(160 0) scale(-1 1)"/>
+</svg>

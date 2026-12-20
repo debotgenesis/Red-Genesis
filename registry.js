@@ -1,0 +1,176 @@
+import { Router, json } from "express";
+import store from "./storage.js";
+import bs58 from "bs58";
+import { MEMO_PROGRAM_ADDRESS } from "@solana-program/memo";
+import { valid, genome } from "./physics.js";
+import { fingerprint } from "./chain.js";
+const router = Router();
+router.use(json({ limit: "32kb" }));
+router.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+const shape = (obj, keys) =>
+  obj &&
+  Object.keys(obj).length === keys.length &&
+  keys.every((k) => Object.hasOwn(obj, k));
+function check(ok, msg = "Invalid registration details.") {
+  if (!ok) throw Object.assign(Error(msg), { validation: true });
+}
+function encoded(s, length) {
+  try {
+    return (
+      typeof s === "string" &&
+      s.length <= 90 &&
+      bs58.decode(s).length === length
+    );
+  } catch {
+    return false;
+  }
+}
+function validate(r) {
+  check(
+    shape(r, [
+      "name",
+      "g",
+      "world",
+      "seed",
+      "generation",
+      "parents",
+      "metrics",
+    ]),
+  );
+  check(
+    typeof r.name === "string" &&
+      /^[\w .-]{1,48}$/.test(r.name) &&
+      r.name.trim(),
+    "Use a short robot name with letters, numbers, spaces, dashes, underscores or periods.",
+  );
+  check(
+    shape(r.g, Object.keys(genome())) && valid(r.g),
+    "Invalid robot genome.",
+  );
+  check(
+    ["Mars", "Earth", "Moon"].includes(r.world) &&
+      Number.isSafeInteger(r.seed) &&
+      Number.isSafeInteger(r.generation) &&
+      r.generation >= 0,
+  );
+  check(
+    Array.isArray(r.parents) &&
+      r.parents.length <= 2 &&
+      r.parents.every((h) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h)),
+    "Invalid parent references.",
+  );
+  check(
+    shape(r.metrics, ["distance", "energy", "stability", "score", "speed"]) &&
+      Object.values(r.metrics).every(Number.isFinite),
+    "Run an evaluation before registering.",
+  );
+}
+async function rpc(method, ...params) {
+  const r = await fetch(
+    process.env.SOLANA_RPC || "https://api.mainnet-beta.solana.com",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      signal: AbortSignal.timeout(7500),
+    },
+  );
+  const data = await r.json();
+  if (!r.ok || data.error || !("result" in data))
+    throw Error("RPC unavailable");
+  return data.result;
+}
+let verified = 0;
+async function mainnet() {
+  if (Date.now() - verified > 30000) {
+    check(
+      (await rpc("getGenesisHash")) ===
+        "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+      "RPC is not Solana mainnet.",
+    );
+    verified = Date.now();
+  }
+}
+function handle(fn) {
+  return async (req, res) => {
+    try {
+      await fn(req, res);
+    } catch (e) {
+      res
+        .status(e.validation ? 400 : 503)
+        .json({
+          error: e.validation
+            ? e.message
+            : "Mainnet or registry unavailable. Try again shortly.",
+        });
+    }
+  };
+}
+router.get(
+  "/registry",
+  handle(async(req,res)=>res.json(await store.all()))
+);
+router.post(
+  "/prepare",
+  handle(async ({ body }, res) => {
+    check(body);
+    if (body.recipient !== undefined)
+      check(
+        encoded(body.recipient, 32) &&
+          (await store.all()).some(x=>x.address===body.recipient),
+        "Author is not registered.",
+      );
+    else {
+      validate(body.record);
+      check((await fingerprint(body.record)) === body.hash);
+    }
+    await mainnet();
+    res.json(
+      (await rpc("getLatestBlockhash", { commitment: "confirmed" })).value,
+    );
+  }),
+);
+router.post(
+  "/registry",
+  handle(async ({ body }, res) => {
+    check(body);
+    const { record, signature, address } = body;
+    validate(record);
+    check(encoded(signature, 64) && encoded(address, 32));
+    const hash = await fingerprint(record);
+    const row=await store.find(signature);
+    if (row) {
+      check(row.hash === hash && row.address === address);
+      return res.json({ signature });
+    }
+    await mainnet();
+    const tx = await rpc("getTransaction", signature, {
+      encoding: "json",
+      commitment: "finalized",
+      maxSupportedTransactionVersion: 1,
+    });
+    if (!tx) return res.status(202).json({ pending: true });
+    check(tx.meta?.err === null, "Registration transaction failed.");
+    const m = tx.transaction.message;
+    check(
+      tx.transaction.signatures[0] === signature &&
+        m.accountKeys[0] === address &&
+        m.header.numRequiredSignatures === 1,
+      "Publisher does not match signer.",
+    );
+    check(
+      m.instructions.some(
+        (ix) =>
+          m.accountKeys[ix.programIdIndex] === MEMO_PROGRAM_ADDRESS &&
+          ix.data === bs58.encode(Buffer.from("R3D:1:" + hash)),
+      ),
+      "No matching genome memo.",
+    );
+    await store.add({signature,address,hash,record});
+    res.json({ signature });
+  }),
+);
+export default router;
