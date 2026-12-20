@@ -1,0 +1,70 @@
+# Red Genesis
+
+[![Robotics checks](https://github.com/debotgenesis/Red-Genesis/actions/workflows/ci.yml/badge.svg)](https://github.com/debotgenesis/Red-Genesis/actions/workflows/ci.yml)
+
+Can four quadrupeds cross a moving obstacle course after you block a planned route? Red Genesis runs a shared 3D physics simulation in your browser. Design a gait, evolve it under different gravity settings, then inspect how a squad reacts when the course changes.
+
+[Run Mission Control](https://r3d-red-genesis.vercel.app/#missions/run) · [Open Laboratory](https://r3d-red-genesis.vercel.app/#laboratory) · [Browse genomes](https://r3d-red-genesis.vercel.app/#genomes)
+
+![Atlas, Vega, Rook and Nova crossing the Mars course](docs/mission.png)
+
+## Try an experiment
+
+1. Start Mission Control with Mars and seed 42. Open the route editor and place a rock ahead of Atlas on its red route. Watch the replan counter and each destination indicator.
+2. Open a robot in Laboratory. Select the indoor floor, switch to Balance & contacts and apply a 4 N·s lateral impulse. Scrub across the two-second mark to see the torso tilt and foot contacts.
+3. Open Evolution. Compare the initial and final fitness over five generations. Save a genome, export its JSON and import it on a second browser to repeat the experiment.
+
+Training and playback run locally. A wallet is optional. These are simulated robots with assisted navigation. The software does not operate physical hardware.
+
+## Run locally
+
+Use Node.js 24, npm and a browser with WebGL 2. Local runs use SQLite without external credentials.
+
+```sh
+git clone https://github.com/debotgenesis/Red-Genesis.git
+cd Red-Genesis
+npm ci
+npm run dev
+```
+
+Open [127.0.0.1:8948](http://127.0.0.1:8948). For a production-style local run, stop the development server and run `npm run build` followed by `npm start`.
+
+## Reproduce the results
+
+```sh
+npm test
+npm run benchmark
+```
+
+Sample run with seed 42, five generations, eight candidates per generation and mutation strength 0.1. Each trial spans 360 physics steps at 60 Hz on open terrain.
+
+| Gravity | Initial fitness | Final fitness | Final distance | Estimated work |
+| --- | ---: | ---: | ---: | ---: |
+| Mars | 1.123 | 2.042 | 2.63 m | 253 J |
+| Moon | 0.324 | 2.720 | 3.43 m | 218 J |
+| Earth | 0.611 | 2.632 | 4.20 m | 767 J |
+
+These figures describe one seeded experiment. They do not establish performance on unseen terrain. Fitness rewards forward distance and penalizes estimated joint work, instability, lateral drift and falls. See [the scoring function](evolve.js) and [benchmark script](scripts/benchmark.js).
+
+## How it works
+
+| Component | Implementation |
+| --- | --- |
+| Locomotion | [Rapier physics](physics.js) drives eight revolute joints. A 6×8 feedback matrix adjusts periodic joint targets. [Courses](courses.js) define the surface and obstacles. |
+| Selection | [Evolution](evolve.js) retains the highest scoring candidate and evaluates mutated offspring in a browser worker. |
+| Coordination | [Space-time A*](planner.js) reserves cells and edges in priority order. Waiting is allowed. The 70-tick search horizon and fixed priority can miss feasible schedules. |
+| Mission execution | [Fleet controller](fleet.js) assists torso velocity, yaw and balance. Rapier resolves joint and collision dynamics. [Mission Control](missions.js) checks tracking at each waypoint. |
+| Rendering | [Three.js](scene.js) renders body poses. [Lab overlays](lab-tools.js) show contact state, center of mass and estimated actuator loads. |
+| Verification | [Browser wallet](chain.js), [registry checks](registry.js) and [storage](storage.js) implement optional mainnet publication. |
+
+## Solana and data storage
+
+Registration puts a SHA-256 fingerprint in a Solana mainnet memo. The full record lives in the application registry. A finalized memo proves that the signer published that fingerprint. It does not certify the reported fitness, ownership or novelty. Replay the genome to evaluate it.
+
+- **GET /api/registry** returns up to 250 recent registrations.
+- **POST /api/prepare** validates a record and hash or a registered tip recipient and requests a mainnet blockhash.
+- **POST /api/registry** accepts a record, signer address and transaction signature. It checks finalization, success, fee payer and memo before storing. HTTP 202 means verification is pending.
+
+Saved designs remain in browser storage until published. The local registry defaults to `~/.r3d/registry.sqlite`. Set `R3D_DATA` to override the directory, `PORT` for the local server or `SOLANA_RPC` for a mainnet endpoint. For Vercel, connect a private Blob store with `BLOB_READ_WRITE_TOKEN` on the server. Registered records are publicly readable through the API.
+
+See [security and wallet behavior](SECURITY.md), [contributing](CONTRIBUTING.md) and the [ISC license](LICENSE).
