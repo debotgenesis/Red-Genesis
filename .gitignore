@@ -10,3 +10,5 @@ dist/
 *.key
 *keypair*.json
 coverage/
+/genesis-run/
+*.pt

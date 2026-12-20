@@ -1,3 +1,4 @@
+import {arena} from "./arena/view.js";
 import { premium } from "./premium.js";
 import "./style.css";
 import { init, create, limits, valid, genome, breed } from "./physics.js";
@@ -790,7 +791,7 @@ async function route(e) {
   const page = location.hash.slice(1),
     labMode = page === "laboratory" || page === "evolution";
   const overview =
-    !labMode && !["research", "genomes", "missions", "train"].includes(page);
+    !labMode && !["research", "genomes", "missions", "train", "arena"].includes(page);
   $("nav").classList.remove("open");
   for (const a of $("nav").children)
     a.classList.toggle(
@@ -805,6 +806,7 @@ async function route(e) {
     await init();
     if (v !== version) return;
     if (overview) home();
+    else if(page === "arena") cleanup=arena(box);
     else if (page === "train") premium({box,record:record(active),choose,connect,who:()=>user});
     else if (labMode) await lab(page === "evolution", v, !!e?.oldURL);
     else if (page === "genomes") await genomes(v);

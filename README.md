@@ -74,3 +74,15 @@ See [security and wallet behavior](SECURITY.md), [contributing](CONTRIBUTING.md)
 [Open training](https://debot.science/#train). Free browser evolution remains available. A premium 0.01 SOL batch runs 3 generations of 8 candidates independently on Mars, Earth and the Moon. Reopen the same browser to resume a pending payment. Keep the signature and browser data until results load. A public memo commits to the starting record. The server checks the finalized payer, transfer, memo and signature before running physics. Results are server computations, not on-chain proofs.
 
 All SOL goes to `EkN8FrGwiV7VixZ4D9BKuQhyHzPFZ4n6vGeKmSVQgtaD`. Allocations are accounting entries, not enforced escrow. Per batch, 0.005 SOL is reserved for buyback, 0.0025 for compute, 0.0015 for research and 0.001 for treasury. The operator distributes funds manually. For burn attribution, buy exactly 0.005 native SOL worth of R3D through the original Raydium CP pool, review the purchase in reserve wallet tools, then approve an SPL BurnChecked transaction for the received amount. Other routes are unsupported. A burn receipt proves a matching burn, not the provenance of fungible treasury SOL. The public panel samples up to 16 batches. Production uses private Vercel Blob storage, development training receipts are in memory.
+
+### Genesis Arena
+
+[Open Arena](https://debot.science/#arena). The 16 × 16 diagram is a layout until a recorded run is published. No sample scores are shipped. Each robot is in a separate environment training a shared PPO policy, not a coordinated squad. This is a separate ANYmal C experiment, not the browser robot model.
+
+On a compatible RTX 6000 Linux host with NVIDIA Isaac Lab v2.3.0, Isaac Sim, RSL-RL, imageio and imageio-ffmpeg installed, set ISAACLAB_ROOT to the Isaac Lab checkout and run from the R3D root:
+
+```sh
+"$ISAACLAB_ROOT/isaaclab.sh" -p "$PWD/arena/record.py"
+```
+
+The recorder instruments the upstream train.py in memory. It requests 60 iterations × 24 steps × 256 environments. A boundary termination keeps robots within their cells. Review the fixed overhead video for visibility, verify GPU logs and training output, and check the checkpoint before publication. The 60 iterations are a training excerpt, not a guarantee of convergence. To preview, select both training.mp4 and run.json in Arena. To stage a reviewed run, execute `node arena/publish.js genesis-run` and build again. Keep policy.pt private. File hashes detect changes, not hardware provenance.

@@ -908,3 +908,16 @@ header .brand svg {
 #copy-mint {font:inherit; color:#fff; background:#181818; border:1px solid #484848; padding:6px 10px; cursor:pointer}
 @media(max-width:560px){.mint-bar{font-size:11px; gap:8px; padding:10px}}
 @media(max-width:600px){.mint-bar{flex-wrap:wrap}.mint-bar #mint-address{width:100%;text-align:center;order:2}}
+.arenaLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(325px,32%);gap:20px;align-items:start}
+.arenaLayout .panel,.arenaLayout aside{min-width:0}
+.arenaFrame{background:#100c0a;width:min(100%,70vh);margin:auto;aspect-ratio:1}
+.arenaFrame video{width:100%;height:100%;object-fit:contain}
+.arenaFrame #layout{display:grid;grid-template-columns:repeat(16,1fr);height:100%;gap:2px}
+.arenaFrame i{background:#201611 url(/logo.svg) center/66% auto no-repeat;opacity:.64}
+.arenaLayout #plot{width:100%;background:repeating-linear-gradient(#141414 0 22px,#282828 22px 23px)}
+.arenaLayout #timeline{width:0;flex:1;min-width:48px}
+.arenaLayout #details{white-space:pre-wrap;overflow-wrap:anywhere}
+.arenaLayout output{max-width:75%;text-align:right}
+@media(min-width:821px){header nav{position:static;transform:none;gap:clamp(8px,1.5vw,30px)}}
+@media(min-width:821px) and (max-width:1020px){header nav{font-size:12px;gap:8px}header .brand{min-width:92px}header .header-actions{gap:0}}
+@media(max-width:850px){.arenaLayout{grid-template-columns:100%}.arenaLayout .panel{padding:14px}.arenaLayout .row{gap:6px}}
