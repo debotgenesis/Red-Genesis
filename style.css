@@ -929,3 +929,14 @@ header .brand svg {
 #fleet .panel{padding:14px;gap:10px}
 #fleet .btn{font-size:13px;padding:6px 10px}
 #fleet .radio[aria-pressed=true]{color:#91e5f0;border-color:#336269}
+.expedition {padding:16px 20px;border:1px solid var(--line);background:#101010;margin-bottom:20px}
+.expTop {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.expTop strong{font-size:18px;letter-spacing:-.04em}
+#progress{margin-right:auto}
+#stages{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:14px 0 10px}
+#stages span{background:#353535;height:4px}
+#stages .current{background:white}
+#stages .cleared{background:var(--red)}
+#brief{color:#ccc;font-size:14px;line-height:1.5}
+.expedition #result:not(:empty){display:block;margin-top:10px;color:#ff856f;font:14px Mono,monospace}
+@media(max-width:650px){.expedition{padding:12px}.expTop select{width:100%}.expTop{gap:8px}}

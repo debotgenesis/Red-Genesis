@@ -92,3 +92,11 @@ The recorder instruments the upstream train.py in memory. It requests 60 iterati
 [Mission Control](https://debot.science/#missions) opens in a full-course view. Toggle an individual radio to test leadership changes. The radio links checkbox controls visibility only. Each simulated robot scans a four-cell radius and shares terrain updates with reachable teammates at navigation ticks. The message counter counts changed map reports per receiving peer. The leader gets first route reservation, selected by estimated battery, health and progress with a handoff margin. Adaptive routing switches between compact and spread lane preferences based on reported rocks ahead. Obstacles, moving hazards and teammate reservations take priority over formation. If a replan fails, the previous safe route stays active.
 
 This is single-browser coordination, with an independent safety planner that knows the full course. Losing radio contact does not disable obstacle avoidance. Battery is a 100 kJ simulated work budget. Health is a heuristic derived from upright stability, estimated work and falls, not a hardware diagnostic.
+
+### Phase 3 · Mars Expedition Campaign
+
+In Mission Control, choose **Start 01** to begin a ten-course Mars simulation. The campaign fixes terrain, formation mode and radio events for each stage. Use the speed and camera controls to inspect the run. Pausing does not consume mission ticks. Select **Free patrol** to return to manual editing and radio controls.
+
+All four robots must reach their own beacons within the tick limit, have working radios at the finish and meet the shared map target. During scripted outages, disconnected robots retain local sensing and safety routing. The final stage adds four visual habitat modules after success. Progress saves in this browser only, without wallet access, payments or on-chain records. Clearing site data resets it.
+
+Run `node --test expedition.test.js` to check all ten default squads against the assisted physics and swarm controllers.

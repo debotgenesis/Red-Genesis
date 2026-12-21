@@ -25,6 +25,33 @@ export function arena(container, bots, colors) {
       new T.RingGeometry(radius - 0.045, radius, 48).rotateX(-Math.PI / 2),
       color,
     );
+  function colony() {
+    for (let i = 0; i < 4; i++) {
+      const { x, z } = coord([30, 14 - i * 4]);
+      const dome = mesh(
+        new T.SphereGeometry(1.85, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+        0xefe4d5,
+        true,
+      );
+      dome.position.set(x + 3, 0, z);
+      mesh(
+        new T.CylinderGeometry(1.86, 1.86, 0.28, 12),
+        colors[i],
+      ).position.set(x + 3, 0.35, z);
+      mesh(new T.CylinderGeometry(0.07, 0.07, 3), 0xaaaaaa, true).position.set(
+        x + 3,
+        1.5,
+        z,
+      );
+      mesh(new T.SphereGeometry(0.21), colors[i]).position.set(x + 3, 3, z);
+      if (i < 3)
+        mesh(new T.BoxGeometry(0.85, 0.65, 9.2), 0xaaa29b, true).position.set(
+          x + 3,
+          0.3,
+          z - 4.6,
+        );
+    }
+  }
   const team = bots.map(({ g, name }, i) => {
     const b = robot(g);
     root.add(b.body, ...b.legs.flat());
@@ -185,5 +212,5 @@ export function arena(container, bots, colors) {
     base.display(center, previous === mode ? null : dir);
     previous = mode;
   }
-  return { render, course, dispose: () => base.dispose() };
+  return { render, course, colony, dispose: () => base.dispose() };
 }
