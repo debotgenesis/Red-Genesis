@@ -100,3 +100,11 @@ In Mission Control, choose **Start 01** to begin a ten-course Mars simulation. T
 All four robots must reach their own beacons within the tick limit, have working radios at the finish and meet the shared map target. During scripted outages, disconnected robots retain local sensing and safety routing. The final stage adds four visual habitat modules after success. Progress saves in this browser only, without wallet access, payments or on-chain records. Clearing site data resets it.
 
 Run `node --test expedition.test.js` to check all ten default squads against the assisted physics and swarm controllers.
+
+## Phase 4 · Planetary Autonomy
+
+In Mission Control, select Elysium plains, Gale basin or Noctis ridge and choose **Launch autonomy**. The local route `/#missions/autonomy` starts Elysium plains automatically. This simulation runs independently of the ten campaign stages.
+
+The four quadrupeds collect two ice loads and two ore loads, visit service pads beside stranded rovers, then deliver one of each resource to each research station. The planner reserves routes around hazards and assigns the next set of targets when all four units have docked. Arrival requires an upright robot within 0.45 simulation units of its target. Rover recovery and station assembly are simulated state changes on arrival.
+
+Open **Mission log** to review pickups, repairs and deliveries. Reset clears the current run. **Free patrol** returns to editable terrain.

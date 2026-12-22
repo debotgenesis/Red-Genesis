@@ -940,3 +940,7 @@ header .brand svg {
 #brief{color:#ccc;font-size:14px;line-height:1.5}
 .expedition #result:not(:empty){display:block;margin-top:10px;color:#ff856f;font:14px Mono,monospace}
 @media(max-width:650px){.expedition{padding:12px}.expTop select{width:100%}.expTop{gap:8px}}
+
+.planetary p {color:#bbb;line-height:1.55;font-size:14px;margin:10px 0 0}
+.planetary output:not(:empty),.planetary details:not([hidden]) {display:block;margin-top:12px;font:14px/1.65 Mono,monospace;color:#ff9074}
+.planetary pre {white-space:pre-wrap;color:#ddd}

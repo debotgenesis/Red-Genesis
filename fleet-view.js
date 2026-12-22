@@ -58,11 +58,8 @@ export function arena(container, bots, colors) {
     const beacon = ring(0.97, colors[i]);
     const { x, z } = coord([30, 14 - i * 4]);
     beacon.position.set(x, 0.07, z);
-    mesh(new T.CylinderGeometry(0.06, 0.06, 2), colors[i]).position.set(
-      x,
-      1,
-      z,
-    );
+    const mast = mesh(new T.CylinderGeometry(0.06, 0.06, 2), colors[i]);
+    mast.position.set(x, 1, z);
     const canvas = document.createElement("canvas");
     canvas.width = 256;
     canvas.height = 64;
@@ -83,8 +80,104 @@ export function arena(container, bots, colors) {
     );
     label.renderOrder = 10;
     root.add(label);
-    return { ...b, label, halo: ring(0.81, colors[i]) };
+    return { ...b, beacon, mast, label, halo: ring(0.81, colors[i]) };
   });
+  function outpost(m) {
+    const green = 0x66ffad;
+    const place = (p) => {
+      const group = new T.Group(),
+        { x, z } = coord(p);
+      root.add(group);
+      group.position.set(x, 0, z);
+      return group;
+    };
+    const loads = m.sites.map((p, i) => {
+      const group = place(p);
+      const color = i % 2 ? 0xffbd4d : 0x5ceaff;
+      mesh(
+        new T.BoxGeometry(1.1, 0.72, 0.94),
+        0x22262e,
+        true,
+        group,
+      ).position.y = 0.38;
+      for (const x of [-0.36, 0.36])
+        mesh(
+          new T.BoxGeometry(0.13, 0.78, 1),
+          color,
+          false,
+          group,
+        ).position.set(x, 0.4, 0);
+      return group;
+    });
+    const lamps = m.rovers.map((p) => {
+      const group = place(p);
+      mesh(new T.BoxGeometry(1.45, 0.56, 1), 0xb1afa8, true, group).position.y =
+        0.52;
+      for (const x of [-0.5, 0, 0.5])
+        for (const z of [-0.58, 0.58])
+          mesh(
+            new T.CylinderGeometry(0.24, 0.24, 0.22, 12).rotateX(Math.PI / 2),
+            0x191b21,
+            true,
+            group,
+          ).position.set(x, 0.25, z);
+      mesh(
+        new T.CylinderGeometry(0.05, 0.05, 1),
+        0xdbdad4,
+        true,
+        group,
+      ).position.y = 1;
+      const lamp = mesh(new T.SphereGeometry(0.25), 0xff4225, false, group);
+      lamp.position.y = 1.5;
+      return lamp;
+    });
+    const domes = m.stations.map((p) => {
+      const group = place(p);
+      mesh(
+        new T.CylinderGeometry(1, 1, 0.23, 12),
+        0x687680,
+        true,
+        group,
+      ).position.y = 0.12;
+      const dome = mesh(
+        new T.SphereGeometry(0.98, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+        0xece9df,
+        true,
+        group,
+      );
+      dome.position.y = 0.22;
+      mesh(
+        new T.CylinderGeometry(0.99, 0.99, 0.12, 12),
+        green,
+        false,
+        dome,
+      ).position.y = 0.15;
+      mesh(
+        new T.CylinderGeometry(0.04, 0.04, 1.8),
+        0xffffff,
+        true,
+        dome,
+      ).position.y = 0.9;
+      mesh(new T.SphereGeometry(0.18), green, false, dome).position.y = 1.8;
+      return dome;
+    });
+    return () => {
+      const taken = m.taken;
+      team.forEach(({ beacon, mast }, i) => {
+        loads[i].visible = !taken[i];
+        lamps[i].material.color.set(m.powered[i] ? green : 0xff4225);
+        mast.visible = false;
+        beacon.visible = m.phase < 3;
+        if (beacon.visible) {
+          const { x, z } = coord(
+            [m.sites, m.scouts, m.pads][m.phase][m.assigned[i]],
+          );
+          beacon.position.set(x, 0.07, z);
+        }
+      });
+      domes.forEach((d, i) => (d.visible = m.built[i]));
+    };
+  }
   const moving = hazards(0).map(() => {
     const m = mesh(new T.CylinderGeometry(0.5, 0.54, 1.25, 12), 0x21222a, true);
     for (const y of [-0.42, 0, 0.42])
@@ -212,5 +305,5 @@ export function arena(container, bots, colors) {
     base.display(center, previous === mode ? null : dir);
     previous = mode;
   }
-  return { render, course, colony, dispose: () => base.dispose() };
+  return { render, course, colony, outpost, dispose: () => base.dispose() };
 }

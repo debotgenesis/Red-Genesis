@@ -1,3 +1,4 @@
+import { outpost, sectors } from "./autonomy.js";
 import { stages, signal, passed, loadRuns } from "./expedition.js";
 import { createSwarm } from "./swarm.js";
 import { arena } from "./fleet-view.js";
@@ -31,8 +32,33 @@ export function missions({
       <div class="expTop"><strong>Mars Expedition Campaign</strong><span id="progress" class="micro"></span>
       <select id="stage" aria-label="Expedition mission"></select>${button("deploy", "Start campaign", "solid")}${button("patrol", "Free patrol")}</div>
       <div id="stages"></div><div id="brief"></div><output id="result" aria-live="polite"></output></section>
+      <section class="expedition planetary">
+        <div class="expTop"><strong>Planetary Autonomy</strong><span class="tag">Phase 04</span>
+        <select id="zone" aria-label="Autonomy sector">${sectors.map(([name], i) => '<option value="' + i + '">' + name + "</option>").join("")}</select>
+        ${button("autonomy", "Launch autonomy", "solid")}</div>
+        <p>Collect ice and ore, restore four stranded rovers and supply two research stations. Each station needs one load of each material.</p>
+        <output id="objectives" aria-live="polite"></output>
+        <details id="ledger" hidden><summary>Mission log</summary><pre id="ops"></pre></details>
+      </section>
       <div class="lab"><div class="group"><div class="panel group"><div class="between"><span class="tag" id="sector"></span><span class="micro" id="tick"></span></div><div class="swarmBar"><strong id="leader"></strong><label>Formation <select id="formation"><option value="auto">Adaptive</option><option value="spread">Spread</option><option value="compact">Compact</option></select></label><label><input id="links" type="checkbox" checked> Radio links</label></div><div id="space" style="height:clamp(310px,50vh,680px);overflow:hidden"></div><div class="between"><select id="cam" aria-label="Mission camera"><option value="squad">Squad</option><option value="all" selected>Full course</option>${units.map((u, i) => '<option value="' + i + '">Follow ' + u + "</option>").join("")}</select><small id="speedRead"></small><select aria-label="Playback speed" id="rate"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select></div><small>Drag to orbit · Scroll to zoom · Amber cylinders move across the course</small><div class="between"><small id="coverage"></small><small id="packets"></small></div><details open><summary>Route editor</summary><canvas id="grid" width="1550" height="850" style="width:100%;cursor:crosshair" aria-label="Fleet routes with moving obstacles"></canvas></details><div class="between"><small>Shaded cells = scanned　■ Rock　 ◈ Moving hazard　 ◎ Destination</small><output id="reroutes"></output></div></div><p>Free patrol lets you click a cell to add or remove a rock. Each unit must reach its matching beacon without crossing another robot or a moving hazard.</p></div><aside class="group"><h3>Swarm telemetry</h3><div id="fleet" class="group"></div><div class="panel group"><span class="micro">Radio log</span><output id="radioLog"></output><small>Simulated onboard radios. In free patrol, toggle a radio to test leader handoff. Offline units retain safety routing. Battery estimates assume 100 kJ per robot. Mechanical health estimates use stability, work and falls.</small></div></aside></div><div class="panel group" style="margin-top:22px"><div class="between"><h3>Gait adaptation</h3>${button("train", "Train four robots", "solid")}</div><p id="training">Test six gait variants per unit on this course’s terrain seed. Keep the best fitness and replay the winning gait in the laboratory.</p><small>Four articulated robots share a physics world. Assisted steering and balance track the planned routes. Foot contacts, joints, rocks and moving hazards use 3D physics. Training compares six-second gait trials. Reset after training to apply new gaits.</small></div>`;
-  let campaign = -1;
+  const autonomyMode = -2;
+  let campaign = -1,
+    mission,
+    sync;
+  function objectives() {
+    $("ledger").hidden = !mission;
+    $("ops").textContent =
+      mission?.events.join("\n") || "Awaiting first pickup";
+    $("objectives").textContent = mission
+      ? [
+          blocked ? "Tracking lost" : mission.task,
+          mission.collected + "/4 supplies",
+          mission.powered.filter(Boolean).length + "/4 rovers",
+          mission.built.filter(Boolean).length + "/2 stations",
+        ].join("   ·   ")
+      : "";
+    sync?.();
+  }
   const runs = loadRuns({ getItem: (k) => localStorage.getItem(k) });
   function menu(selected) {
     $("progress").textContent = runs.length + " / 10 complete · local";
@@ -54,7 +80,7 @@ export function missions({
       $("stages").append(segment);
     });
     $("stage").value = selected;
-    $("patrol").hidden = campaign < 0;
+    $("patrol").hidden = campaign === -1;
     preview();
   }
   function preview() {
@@ -83,15 +109,22 @@ export function missions({
     if (i > runs.length || $("train").disabled) return;
     campaign = i;
     const stage = stages[i];
-    seed = stage?.seed ?? active.seed;
-    $("world").value = stage ? "Mars" : active.world;
+    const locked = i !== -1;
+    seed =
+      i === autonomyMode
+        ? sectors[Number($("zone").value)][1]
+        : (stage?.seed ?? active.seed);
+    $("world").value = locked ? "Mars" : active.world;
     $("formation").value = stage?.mode ?? "auto";
     $("cam").value = "all";
-    for (const id of ["world", "next", "formation"]) $(id).disabled = !!stage;
-    $("grid").style.cursor = stage ? "default" : "crosshair";
-    $("grid").closest("details").querySelector("summary").textContent = stage
-      ? "Campaign map · terrain locked"
-      : "Route editor";
+    for (const id of ["world", "next", "formation"]) $(id).disabled = locked;
+    $("grid").style.cursor = locked ? "default" : "crosshair";
+    $("grid").closest("details").querySelector("summary").textContent =
+      i === autonomyMode
+        ? "Autonomy map · terrain locked"
+        : stage
+          ? "Campaign map · terrain locked"
+          : "Route editor";
     $("training").textContent =
       "Train the squad on this terrain. Reset to apply the new gaits.";
     round = 0;
@@ -100,6 +133,7 @@ export function missions({
     menu(Math.max(0, i));
     toggleRun();
   }
+  $("autonomy").onclick = () => launch(autonomyMode);
   $("deploy").onclick = () => launch(Number($("stage").value));
   $("patrol").onclick = () => launch(-1);
   function finishStage() {
@@ -164,7 +198,9 @@ export function missions({
   let swarm;
   function report() {
     $("leader").textContent =
-      (units[swarm.leader] || "No leader") + " / " + swarm.formation;
+      (units[swarm.leader] || "No leader") +
+      " / " +
+      (mission ? mission.task : swarm.formation);
     $("coverage").textContent =
       "Shared map · " + swarm.shared.size + " / " + width * height + " cells";
     $("packets").textContent = swarm.packets + " map messages";
@@ -190,6 +226,7 @@ export function missions({
     swarm.mode = $("formation").value;
     swarm.sense(points, walls, frames, t);
     if (
+      !mission &&
       !blocked &&
       (force || prev !== swarm.formation || old !== swarm.leader || t % 6 === 0)
     ) {
@@ -203,14 +240,15 @@ export function missions({
   }
   $("formation").onchange = () => {
     coordinate(true);
-    view.course(walls, paths);
+    view.course(mission?.terrain ?? walls, paths);
   };
   function prepare() {
     sim?.free();
     view?.dispose();
     sim = fleet(bots, walls);
     view = arena($("space"), bots, colors);
-    view.course(walls, paths);
+    sync = mission ? view.outpost(mission) : null;
+    view.course(mission?.terrain ?? walls, paths);
     frames = sim.step(paths, 0, 0);
     n = 0;
     acc = 0;
@@ -241,12 +279,27 @@ export function missions({
       queued = null;
     }
     coordinate(campaign >= 0 && signal(stages[campaign], t, swarm));
-    view.course(walls, paths);
     blocked = frames.some((r, i) => {
       const p = r.body.position,
         g = coord(points[i]);
       return r.fallen || Math.hypot(p.x - g.x, p.z - g.z) > 0.45;
     });
+    if (mission) {
+      if (!blocked) {
+        const next = mission.update(
+          points,
+          t,
+          paths.map((_, i) => reached(i)),
+        );
+        if (next) {
+          paths = next;
+          count++;
+        }
+      }
+      objectives();
+      report();
+    }
+    view.course(mission?.terrain ?? walls, paths);
     if (blocked || paths.every((_, i) => reached(i))) {
       running = false;
       $("go").textContent = "Run again";
@@ -290,6 +343,31 @@ export function missions({
           c.fillStyle = walls.has(key([x, y])) ? "#ae6950" : "#193332";
         c.fillRect(50 * x + 1, 50 * y + 1, 48, 48);
       }
+    if (mission) {
+      c.save();
+      c.font = "bold 21px monospace";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      const mark = (p, label, color) => {
+        c.fillStyle = color;
+        c.fillText(label, ...at(p));
+      };
+      mission.taken.forEach((taken, i) => {
+        if (!taken)
+          mark(
+            mission.sites[i],
+            i % 2 ? "ORE" : "ICE",
+            i % 2 ? "#ffc843" : "#60e6ff",
+          );
+      });
+      mission.rovers.forEach((p, i) =>
+        mark(p, "R" + (i + 1), mission.powered[i] ? "#76ffae" : "#ff8064"),
+      );
+      mission.stations.forEach((p, i) =>
+        mark(p, i ? "S" : "N", mission.built[i] ? "#76ffae" : "white"),
+      );
+      c.restore();
+    }
     paths.forEach((r, i) => {
       c.strokeStyle = colors[i];
       c.lineWidth = 4;
@@ -310,11 +388,13 @@ export function missions({
       c.fillStyle = "#000";
       c.font = "bold 24px monospace";
       c.fillText(units[i][0], p[0] - 7, p[1] + 8);
-      $("dist" + i).textContent = reached(i)
-        ? "Arrived"
-        : blocked
-          ? "Stopped"
-          : r.length - 1 + " ticks left";
+      $("dist" + i).textContent =
+        (mission?.cargo[i] ? mission.cargo[i] + " · " : "") +
+        (reached(i)
+          ? "Arrived"
+          : blocked
+            ? "Stopped"
+            : r.length - 1 + " ticks left");
     });
     hazards(t + n / steps).forEach((p, i) => {
       c.save();
@@ -345,8 +425,9 @@ export function missions({
     t = count = 0;
     points = [2, 6, 10, 14].map((y) => [0, y]);
     trail = points.map((p) => [p]);
-    walls = field(seed);
-    paths = team(points, t, walls);
+    mission = campaign === autonomyMode ? outpost(seed) : null;
+    walls = mission?.walls ?? field(seed);
+    paths = mission ? mission.route(points, t) : team(points, t, walls);
     if (!paths) {
       walls.clear();
       paths = team(points, t, walls);
@@ -354,14 +435,19 @@ export function missions({
     $("result").textContent = "";
     if (campaign >= 0) menu(campaign);
     $("sector").textContent =
-      (campaign >= 0 ? "Mars / " + stages[campaign].name : active.world) +
+      (mission
+        ? "Mars / " + sectors.find((x) => x[1] === seed)[0]
+        : campaign >= 0
+          ? "Mars / " + stages[campaign].name
+          : active.world) +
       " / Seed " +
       seed;
     $("go").textContent = "Run mission";
     swarm = createSwarm();
     prepare();
+    objectives();
     coordinate(true);
-    view.course(walls, paths);
+    view.course(mission?.terrain ?? walls, paths);
     draw(performance.now());
   }
   function squad() {
@@ -369,7 +455,7 @@ export function missions({
       name,
       g: genome(42 + 17 * i),
       generation: 0,
-      world: campaign >= 0 ? "Mars" : active.world,
+      world: campaign !== -1 ? "Mars" : active.world,
       parents: [],
       seed,
     }));
@@ -380,14 +466,14 @@ export function missions({
       )
       .join("");
     bots.forEach((b, i) => {
-      $("radio" + i).disabled = campaign >= 0;
+      $("radio" + i).disabled = campaign !== -1;
       $("radio" + i).onclick = () => {
         swarm.radios[i] = !swarm.radios[i];
         swarm.log(
           units[i] + (swarm.radios[i] ? " connected" : " disconnected"),
         );
         coordinate(true);
-        view.course(walls, paths);
+        view.course(mission?.terrain ?? walls, paths);
       };
       $("view" + i).onclick = () => {
         choose(bots[i]);
@@ -420,9 +506,10 @@ export function missions({
     draw(last);
   }
   $("go").onclick = toggleRun;
-  if (autoStart) toggleRun();
+  if (autoStart === "autonomy") launch(autonomyMode);
+  else if (autoStart) toggleRun();
   canvas.onclick = (e) => {
-    if (campaign >= 0) return;
+    if (campaign !== -1) return;
     const p = [
         Math.floor((e.offsetX * width) / canvas.clientWidth),
         Math.floor((e.offsetY * height) / canvas.clientHeight),
@@ -449,18 +536,23 @@ export function missions({
     sim.edit(walls);
     swarm.log("Operator edited terrain");
     coordinate(true);
-    view.course(walls, paths);
+    view.course(mission?.terrain ?? walls, paths);
     count++;
   };
   function finish(msg) {
     trainer?.terminate();
     trainer = null;
     $("training").textContent = msg;
-    $("train").disabled = $("deploy").disabled = $("patrol").disabled = false;
-    $("next").disabled = campaign >= 0;
+    $("autonomy").disabled =
+      $("train").disabled =
+      $("deploy").disabled =
+      $("patrol").disabled =
+        false;
+    $("next").disabled = campaign !== -1;
   }
   $("train").onclick = () => {
-    $("train").disabled =
+    $("autonomy").disabled =
+      $("train").disabled =
       $("deploy").disabled =
       $("patrol").disabled =
       $("next").disabled =

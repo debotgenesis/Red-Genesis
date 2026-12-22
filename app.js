@@ -786,7 +786,7 @@ async function route(e) {
   cleanup();
   cleanup = () => {};
   const v = ++version;
-  const autoStart = location.hash === "#missions/run";
+  const autoStart = location.hash === "#missions/autonomy" ? "autonomy" : location.hash === "#missions/run";
   if (autoStart) history.replaceState(history.state, "", "#missions");
   const page = location.hash.slice(1),
     labMode = page === "laboratory" || page === "evolution";
