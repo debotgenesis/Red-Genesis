@@ -561,14 +561,16 @@ async function receipt(task) {
 }
 function publish(r, h) {
   modal(
-    `<h3>Register on Solana mainnet</h3><p>Publish ${r.name} to this server’s registry. Your wallet signs a permanent fingerprint memo. Only the network fee applies.</p><code>${h}</code>${button("approve", "Review in wallet", "solid")}`,
+    `<h3>Register on Solana mainnet</h3><p>Publish ${r.name} to this server’s registry. Your wallet signs a permanent fingerprint memo. Only the network fee applies.</p><label>Optional supporter price in SOL <input id="listingPrice" inputmode="decimal" placeholder="0.01"></label><code>${h}</code>${button("approve", "Review in wallet", "solid")}`,
   );
   bind("approve", async () => {
     await connect();
     $("approve").disabled = true;
+    const price = $("listingPrice").value.trim() || undefined;
     await receipt(() =>
       chain.register(r, (sig) =>
         modal("<h3>Waiting for finalization</h3>" + link(sig)),
+        price,
       ),
     );
   });
@@ -707,20 +709,20 @@ async function genomes(v) {
       "beforeend",
       "<p>No finalized genomes on this server yet.</p>",
     );
-  rows.forEach(({ hash, record: r, address, signature }, i) => {
+  rows.forEach(({ hash, record: r, address, signature, price }, i) => {
     collection[hash] = r;
     $("public").insertAdjacentHTML(
       "beforeend",
-      `<div class="panel group"><h3>${r.name}</h3><code>${address}</code><div class="row">${button("pub" + i, "Inspect") + button("tip" + i, "Tip author") + link(signature)}</div></div>`,
+      `<div class="panel group"><h3>${r.name}</h3><code>${address}</code><div class="row">${button("pub" + i, "Inspect") + button("tip" + i, price ? "Pay asking price" : "Tip author") + link(signature)}</div></div>`,
     );
     bind("pub" + i, () => inspect(hash));
     bind("tip" + i, () => {
       modal(
-        `<h3>Send SOL on mainnet</h3><code>${address}</code><label>SOL <input id="amount" value="0.001"></label><p>Direct transfer plus network fees. Maximum 0.1 SOL.</p>${button("send", "Review in wallet", "solid")}`,
+        `<h3>Send SOL on mainnet</h3><code>${address}</code><label>SOL <input id="amount" value="${price || "0.001"}" ${price ? "readonly" : ""}></label><p>Direct transfer plus network fees. Genomes in the public registry remain available to everyone.</p>${button("send", "Review in wallet", "solid")}`,
       );
       bind("send", async () => {
         await connect();
-        const sig = await chain.support(address, $("amount").value);
+        const sig = price ? await chain.payGenome(address, price, hash) : await chain.support(address, $("amount").value);
         modal("<h3>Transfer submitted</h3>" + link(sig));
       });
     });
@@ -791,7 +793,7 @@ async function route(e) {
   const page = location.hash.slice(1),
     labMode = page === "laboratory" || page === "evolution";
   const overview =
-    !labMode && !["research", "genomes", "missions", "train", "arena"].includes(page);
+    !labMode && !["research", "genomes", "missions", "train", "arena", "economy"].includes(page);
   $("nav").classList.remove("open");
   for (const a of $("nav").children)
     a.classList.toggle(
@@ -810,7 +812,10 @@ async function route(e) {
     else if (page === "train") premium({box,record:record(active),choose,connect,who:()=>user});
     else if (labMode) await lab(page === "evolution", v, !!e?.oldURL);
     else if (page === "genomes") await genomes(v);
-    else if (page === "missions") {
+    else if (page === "economy") {
+      const { bountyDesk } = await import("./economy.js");
+      if (v === version) bountyDesk({ box, top, connect, who: () => user });
+    } else if (page === "missions") {
       const { missions } = await import("./missions.js");
       if (v !== version) return;
       cleanup = missions({

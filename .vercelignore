@@ -5,3 +5,5 @@ dist
 node_modules
 /*.mp4
 genesis-run/
+
+staking/target

@@ -1,5 +1,6 @@
 import { getWallets } from "@wallet-standard/app";
 import {
+  AccountRole,
   appendTransactionMessageInstruction,
   compileTransaction,
   createTransactionMessage,
@@ -12,6 +13,7 @@ import {
 } from "@solana/kit";
 import { getTransferSolInstruction } from "@solana-program/system";
 import { getAddMemoInstruction } from "@solana-program/memo";
+import { genomeMemo, rewardLamports } from "./economy-terms.js";
 import bs58 from "bs58";
 
 const chain = "solana:mainnet",
@@ -165,15 +167,15 @@ export async function support(recipient, solAmount) {
     { recipient },
   );
 }
-export async function register(record, onSubmitted) {
+export async function register(record, onSubmitted, price) {
   const snapshot = JSON.parse(JSON.stringify(record)),
     hash = await fingerprint(snapshot);
   const sender = selected?.account.address;
   const sig = await execute(
-    () => getAddMemoInstruction({ memo: "R3D:1:" + hash }),
+    () => getAddMemoInstruction({ memo: genomeMemo(hash, price) }),
     { record: snapshot, hash },
   );
-  const pending = { record: snapshot, signature: sig, address: sender };
+  const pending = { record: snapshot, signature: sig, address: sender, price };
   try {
     localStorage.setItem("r3d-pending:" + sig, JSON.stringify(pending));
   } catch {}
@@ -205,7 +207,8 @@ export async function resume(sig, data) {
 }
 
 import { fee, treasury, mint, tag, burnTag } from "./train.js";
-import { getBurnCheckedInstruction } from "@solana-program/token";
+import { stakeAccounts, stakeMint } from "./stake-addresses.js";
+import { getBurnCheckedInstruction, getCreateAssociatedTokenIdempotentInstruction, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
 export function payBatch(payer, hash, record) {
   if (!selected || selected.account.address !== payer || payer === treasury)
     throw Error("Connect a buyer wallet.");
@@ -237,4 +240,72 @@ export function burnPurchase(purchase, output) {
     ],
     { training: true },
   );
+}
+
+export function payMissionReward(recipient, lamports, runId) {
+  const destination = address(recipient);
+  if (destination === selected?.account.address)
+    throw Error("Choose a recipient other than the paying wallet.");
+  if (lamports < 1n || lamports > 100_000_000n ||
+      !/^[0-9a-f-]{36}$/.test(runId))
+    throw Error("Invalid mission reward.");
+  return execute(
+    (payer) => [
+      getTransferSolInstruction({
+        source: createNoopSigner(payer),
+        destination,
+        amount: lamports,
+      }),
+      getAddMemoInstruction({ memo: "r3d:mission-reward:" + runId }),
+    ],
+    { bounty: true, recipient: destination },
+  );
+}
+
+export function payGenome(recipient, price, hash) {
+  if (recipient === selected?.account.address) throw Error("Choose another author.");
+  const amount = rewardLamports(price);
+  return execute(
+    (payer) => [
+      getTransferSolInstruction({
+        source: createNoopSigner(payer),
+        destination: address(recipient),
+        amount,
+      }),
+      getAddMemoInstruction({ memo: "R3D:GENOME:" + hash }),
+    ],
+    { recipient },
+  );
+}
+
+export async function stakeAction(programAddress, operation, units = 0n) {
+  if (!selected) throw Error("Connect a Solana wallet first.");
+  const active = selected;
+  const { owner, program, position, vault, tokens } = await stakeAccounts(
+    programAddress, active.account.address,
+  );
+  if (active !== selected) throw Error("Wallet changed. Reconnect.");
+  const systemProgram = address("11111111111111111111111111111111");
+  const data = new Uint8Array(9);
+  data[0] = operation;
+  new DataView(data.buffer).setBigUint64(1, units, true);
+  return execute((payer) => {
+    const ata = (account, holder) => getCreateAssociatedTokenIdempotentInstruction({
+      payer: createNoopSigner(payer), ata: account, owner: holder,
+      mint: stakeMint, systemProgram, tokenProgram: TOKEN_PROGRAM_ADDRESS,
+    });
+    const accounts = [
+      { address: owner, role: AccountRole.WRITABLE_SIGNER },
+      { address: position, role: AccountRole.WRITABLE },
+      { address: vault, role: AccountRole.WRITABLE },
+      { address: tokens, role: AccountRole.WRITABLE },
+      { address: TOKEN_PROGRAM_ADDRESS, role: AccountRole.READONLY },
+      { address: systemProgram, role: AccountRole.READONLY },
+    ];
+    return [
+      ...(operation === 0 ? [ata(vault, position)] : []),
+      ...(operation === 2 ? [ata(tokens, owner)] : []),
+      { programAddress: program, accounts, data },
+    ];
+  }, { staking: true });
 }

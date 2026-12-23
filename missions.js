@@ -1,3 +1,4 @@
+import { saveMissionRun } from "./economy.js";
 import { outpost, sectors } from "./autonomy.js";
 import { stages, signal, passed, loadRuns } from "./expedition.js";
 import { createSwarm } from "./swarm.js";
@@ -304,6 +305,14 @@ export function missions({
       running = false;
       $("go").textContent = "Run again";
       if (campaign >= 0) finishStage();
+      if (!blocked && mission?.phase === 3) {
+        try {
+          saveMissionRun({ sector: sectors.find(([, id]) => id === seed)[0], seed, ticks: t });
+          $("ops").textContent += "\nRun saved for local bounty review.";
+        } catch {
+          note("Mission complete. Local storage could not save the bounty evidence.");
+        }
+      }
       if (blocked) note("Tracking lost. Reset or try a different gait.");
     }
   }

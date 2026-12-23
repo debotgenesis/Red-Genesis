@@ -1,3 +1,5 @@
+import { stakeAccounts } from "./stake-addresses.js";
+import { genomeMemo } from "./economy-terms.js";
 import { Router, json } from "express";
 import store from "./storage.js";
 import bs58 from "bs58";
@@ -125,6 +127,10 @@ router.post(
         "Receipt storage unavailable.",
       );
       await lookup("health");
+    } else if (body.staking === true) {
+      await stakingProgram();
+    } else if (body.bounty === true) {
+      check(encoded(body.recipient, 32), "Invalid bounty recipient.");
     } else if (body.recipient !== undefined)
       check(
         encoded(body.recipient, 32) &&
@@ -145,13 +151,16 @@ router.post(
   "/registry",
   handle(async ({ body }, res) => {
     check(body);
-    const { record, signature, address } = body;
+    const { record, signature, address, price } = body;
     validate(record);
     check(encoded(signature, 64) && encoded(address, 32));
     const hash = await fingerprint(record);
+    let memo;
+    try { memo = genomeMemo(hash, price); }
+    catch { check(false, "Invalid genome asking price."); }
     const row = await store.find(signature);
     if (row) {
-      check(row.hash === hash && row.address === address);
+      check(row.hash === hash && row.address === address && (row.price ?? undefined) === price);
       return res.json({ signature });
     }
     await mainnet();
@@ -173,11 +182,11 @@ router.post(
       m.instructions.some(
         (ix) =>
           m.accountKeys[ix.programIdIndex] === MEMO_PROGRAM_ADDRESS &&
-          ix.data === bs58.encode(Buffer.from("R3D:1:" + hash)),
+          ix.data === bs58.encode(Buffer.from(memo)),
       ),
       "No matching genome memo.",
     );
-    await store.add({ signature, address, hash, record });
+    await store.add({ signature, address, hash, record, price });
     res.json({ signature });
   }),
 );
@@ -287,3 +296,32 @@ router.get(
   "/training",
   handle(async (req, res) => res.json(await recentBatches())),
 );
+
+async function stakingProgram() {
+  const program = process.env.R3D_STAKING_PROGRAM;
+  check(encoded(program, 32), "R3D staking deployment is pending.");
+  await mainnet();
+  const account = (await rpc("getAccountInfo", program, { commitment: "finalized" })).value;
+  check(account?.executable, "Staking program is unavailable.");
+  return program;
+}
+
+router.get("/staking", handle(async (req, res) => {
+  if (!process.env.R3D_STAKING_PROGRAM) return res.json({ program: null });
+  const program = await stakingProgram();
+  const wallet = req.query.wallet;
+  if (wallet === undefined) return res.json({ program });
+  check(encoded(wallet, 32), "Invalid wallet.");
+  const { position } = await stakeAccounts(program, wallet);
+  const account = (await rpc("getAccountInfo", position, {
+    commitment: "confirmed", encoding: "base64",
+  })).value;
+  let units = 0n, unlock = 0;
+  if (account?.owner === program) {
+    const data = Buffer.from(account.data[0], "base64");
+    check(data.length === 16, "Invalid stake position.");
+    units = data.readBigUInt64LE();
+    unlock = Number(data.readBigInt64LE(8));
+  }
+  res.json({ program, units: units.toString(), unlock });
+}));

@@ -51,18 +51,20 @@ function local() {
   db.exec(
     "CREATE TABLE IF NOT EXISTS genomes(signature TEXT PRIMARY KEY,address TEXT NOT NULL,hash TEXT NOT NULL,record TEXT NOT NULL)",
   );
+  if (!db.prepare("PRAGMA table_info(genomes)").all().some((column) => column.name === "price"))
+    db.exec("ALTER TABLE genomes ADD COLUMN price TEXT");
   return {
     find: (s) =>
-      db.prepare("SELECT address,hash FROM genomes WHERE signature=?").get(s),
+      db.prepare("SELECT address,hash,price FROM genomes WHERE signature=?").get(s),
     all: () =>
       db
         .prepare("SELECT * FROM genomes ORDER BY rowid DESC LIMIT 250")
         .all()
         .map((x) => ({ ...x, record: JSON.parse(x.record) })),
-    add: ({ signature, address, hash, record }) =>
+    add: ({ signature, address, hash, record, price }) =>
       db
-        .prepare("INSERT OR IGNORE INTO genomes VALUES(?,?,?,?)")
-        .run(signature, address, hash, JSON.stringify(record)),
+        .prepare("INSERT OR IGNORE INTO genomes(signature,address,hash,record,price) VALUES(?,?,?,?,?)")
+        .run(signature, address, hash, JSON.stringify(record), price ?? null),
   };
 }
 export default process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN

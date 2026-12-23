@@ -108,3 +108,11 @@ In Mission Control, select Elysium plains, Gale basin or Noctis ridge and choose
 The four quadrupeds collect two ice loads and two ore loads, visit service pads beside stranded rovers, then deliver one of each resource to each research station. The planner reserves routes around hazards and assigns the next set of targets when all four units have docked. Arrival requires an upright robot within 0.45 simulation units of its target. Rover recovery and station assembly are simulated state changes on arrival.
 
 Open **Mission log** to review pickups, repairs and deliveries. Reset clears the current run. **Free patrol** returns to editable terrain.
+
+## Phase 5 · Robotics Economy
+
+Open **Economy** to review completed Planetary Autonomy runs saved in this browser and send a sponsor-approved SOL reward. The transfer includes a mission receipt ID in a Solana memo. A run record comes from the browser and requires the sponsor's own review. Rewards are direct transfers.
+
+When registering a genome, its author can sign an optional SOL asking price alongside the genome fingerprint. Supporters can pay this price directly to the author. Registry records remain public and the payment carries the fingerprint in its memo.
+
+The [staking program](staking/) and wallet interface support $R3D deposits and a seven-day cooldown after an unstake request. Staking controls require a configured and verified mainnet executable. See the program README for deployment and verification requirements.

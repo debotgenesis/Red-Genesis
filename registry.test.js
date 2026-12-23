@@ -14,7 +14,7 @@ import bs58 from "bs58";
 const dir = mkdtempSync(tmpdir() + "/r3d-check-");
 process.env.R3D_DATA = dir;
 const { default: router } = await import("./registry.js");
-const { connect, fingerprint, register, list, support } =
+const { connect, fingerprint, register, list, support, payMissionReward, payGenome } =
   await import("./chain.js");
 const record = {
   name: "R3D-01",
@@ -36,7 +36,8 @@ test("registry and wallet wire tests", async (t) => {
     server.close();
     rmSync(dir, { recursive: true, force: true });
   });
-  const signature = bs58.encode(new Uint8Array(64).fill(4));
+  let signature = bs58.encode(new Uint8Array(64).fill(4));
+  let memo = "R3D:1:" + hash;
   const address = bs58.encode(new Uint8Array(32).fill(9));
   const blockhash = bs58.encode(new Uint8Array(32).fill(7));
   let msg;
@@ -61,7 +62,7 @@ test("registry and wallet wire tests", async (t) => {
               instructions: [
                 {
                   programIdIndex: 1,
-                  data: bs58.encode(Buffer.from("R3D:1:" + hash)),
+                  data: bs58.encode(Buffer.from(memo)),
                 },
               ],
             },
@@ -104,7 +105,17 @@ test("registry and wallet wire tests", async (t) => {
     "R3D:1:" + hash,
   );
   assert.equal((await list())[0].hash, hash);
+  signature = bs58.encode(new Uint8Array(64).fill(5));
+  memo += ":PRICE:10000000";
+  assert.equal(await register(record, undefined, "0.01"), signature);
+  assert.equal(new TextDecoder().decode(msg.instructions[0].data), memo);
+  assert.equal((await list())[0].price, "0.01");
   account.address = blockhash;
+  await payGenome(address, "0.01", hash);
+  assert.equal(new TextDecoder().decode(msg.instructions[1].data), "R3D:GENOME:" + hash);
+  const runId = "00000000-0000-4000-8000-000000000001";
+  await payMissionReward(address, 10000000n, runId);
+  assert.equal(new TextDecoder().decode(msg.instructions[1].data), "r3d:mission-reward:" + runId);
   await assert.rejects(support(address, 1));
   await support(address, 0.01);
   assert.equal(msg.instructions.length, 1);
