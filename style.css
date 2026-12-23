@@ -944,3 +944,14 @@ header .brand svg {
 .planetary p {color:#bbb;line-height:1.55;font-size:14px;margin:10px 0 0}
 .planetary output:not(:empty),.planetary details:not([hidden]) {display:block;margin-top:12px;font:14px/1.65 Mono,monospace;color:#ff9074}
 .planetary pre {white-space:pre-wrap;color:#ddd}
+
+.trials-panel {margin-bottom:18px}
+.trials-panel label {display:grid;gap:6px}
+.trials-panel input[name="seed"] {width:9rem}
+.trials-panel table {width:100%;text-align:left;border-collapse:collapse}
+.trials-panel th,.trials-panel td {border-bottom:1px solid var(--line);padding:10px}
+.trials-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.trial-screen {width:100%;height:clamp(180px,29vw,330px);background:#21130f;margin:8px 0}
+.trial-screen canvas {display:block}
+.trials-panel [data-seek] {flex:1;min-width:7rem}
+@media(max-width:600px) {.trials-grid {gap:6px}.trial-screen {height:150px}.trials-panel th,.trials-panel td {padding:6px}}

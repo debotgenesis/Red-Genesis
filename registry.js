@@ -127,6 +127,9 @@ router.post(
         "Receipt storage unavailable.",
       );
       await lookup("health");
+    } else if (body.trialReceipt !== undefined) {
+      check(typeof body.trialReceipt === "string" &&
+        /^[0-9a-f]{64}$/.test(body.trialReceipt), "Invalid trial receipt fingerprint.");
     } else if (body.staking === true) {
       await stakingProgram();
     } else if (body.bounty === true) {

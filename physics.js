@@ -1,4 +1,4 @@
-import { surface, obstacles } from "./courses.js";
+import { surface, obstacles, crossingObstacle } from "./courses.js";
 import R from "@dimforge/rapier3d-compat";
 let ready;
 export async function init() {
@@ -104,6 +104,14 @@ export function create(g, world = "Mars", seed = 42, fleet, test) {
           .setCollisionGroups(0x10002),
       );
     }
+  let crossing;
+  if (test?.course === "crossing") {
+    const [x, z, w, h, d] = crossingObstacle(0, seed);
+    crossing = sim.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()
+      .setTranslation(x, ground(x, z) + h / 2, z));
+    sim.createCollider(R.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
+      .setCollisionGroups(0x10002), crossing);
+  }
   const ox = fleet?.x ?? 0,
     oz = fleet?.z ?? 0,
     groups = fleet?.groups ?? 0x20001;
@@ -251,6 +259,10 @@ export function create(g, world = "Mars", seed = 42, fleet, test) {
     if (fleet) return read;
     if (test?.impulse && ticks === 120)
       body.applyImpulse(V(0, 0, test.impulse), true);
+    if (crossing) {
+      const [x, z, , h] = crossingObstacle(time, seed);
+      crossing.setNextKinematicTranslation(V(x, ground(x, z) + h / 2, z));
+    }
     sim.step();
     return read();
     function read() {

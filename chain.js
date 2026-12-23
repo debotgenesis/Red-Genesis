@@ -309,3 +309,10 @@ export async function stakeAction(programAddress, operation, units = 0n) {
     ];
   }, { staking: true });
 }
+
+export function anchorTrial(hash) {
+  return execute(
+    () => getAddMemoInstruction({ memo: "R3D:TRIAL:1:" + hash }),
+    { trialReceipt: hash },
+  );
+}

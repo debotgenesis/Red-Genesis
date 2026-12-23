@@ -118,3 +118,9 @@ When registering a genome, its author can sign an optional SOL asking price alon
 The [staking program](staking/) and wallet interface support $R3D deposits and a seven-day cooldown after an unstake request. Staking controls require a configured and verified mainnet executable. See the program README for deployment and verification requirements.
 
 The hosted Economy page links to Streamflow for a time-based $R3D lock when the R3D program is unconfigured. Choose your wallet as recipient and set the unlock time seven days from creation. Streamflow and Solana transaction fees apply.
+
+## Controller Trials Arena
+
+Open **Trials** to compare the active or a saved genome with the deterministic R3D-01 baseline. Each controller runs the same nine Mars cases at 60 Hz. The first seed generates three seeds each for loose terrain, a narrow crossing and a moving obstacle. Crossing 2.5 m inside the finish lane before the first fall counts as completion. Each run lasts eight seconds and reports final distance, first fall, first finish and estimated joint work.
+
+Use the fixed wide views to replay both controllers together. Download the JSON receipt for the inputs, seeds, physics version and measurements. The optional Solana memo anchors the receipt fingerprint and costs a network fee. An anchor identifies the exported data. Re-running the simulation independently checks the reported results.

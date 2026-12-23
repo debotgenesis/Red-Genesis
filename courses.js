@@ -14,6 +14,8 @@ export function surface(course, x, z, seed) {
   }
 }
 export function obstacles(course) {
+  if (course === "narrow")
+    return [[2.5, -0.74, 5, 0.23, 0.22], [2.5, 0.74, 5, 0.23, 0.22]];
   if (course === "stairs")
     return Array.from({ length: 10 }, (_, i) => [
       1 + i * 0.42,
@@ -31,4 +33,8 @@ export function obstacles(course) {
       1.65,
     ]);
   return [];
+}
+
+export function crossingObstacle(time, seed) {
+  return [1.35, 0.7 * Math.sin(time * 2.1 + seed % 13), 0.24, 0.21, 0.5];
 }
