@@ -116,3 +116,5 @@ Open **Economy** to review completed Planetary Autonomy runs saved in this brows
 When registering a genome, its author can sign an optional SOL asking price alongside the genome fingerprint. Supporters can pay this price directly to the author. Registry records remain public and the payment carries the fingerprint in its memo.
 
 The [staking program](staking/) and wallet interface support $R3D deposits and a seven-day cooldown after an unstake request. Staking controls require a configured and verified mainnet executable. See the program README for deployment and verification requirements.
+
+The hosted Economy page links to Streamflow for a time-based $R3D lock when the R3D program is unconfigured. Choose your wallet as recipient and set the unlock time seven days from creation. Streamflow and Solana transaction fees apply.

@@ -1,3 +1,4 @@
+import { stakeMint } from "./stake-addresses.js";
 import { address } from "@solana/kit";
 import { rewardLamports } from "./economy-terms.js";
 import { api, payMissionReward, stakeAction } from "./chain.js";
@@ -28,8 +29,7 @@ export function bountyDesk({ box, top, connect, who }) {
       <section class="panel group"><h2>Genome listings</h2>
       <p>Publish a genome with a wallet-signed SOL asking price. Supporters can pay the author directly and inspect the same public record.</p>
       <a href="#genomes">Open genome registry</a></section>
-      <section class="panel group" data-staking><h2>Stake $R3D</h2>
-      <p>Deposits lock $R3D. Requesting an unstake starts a seven-day cooldown.</p>
+      <section class="panel group" data-staking><h2>Lock $R3D</h2>
       <output role="status">Checking program availability…</output></section>`;
   const staking = box.querySelector("[data-staking]");
   mountStaking(staking, connect, who).catch((error) => {
@@ -110,9 +110,18 @@ async function mountStaking(panel, connect, who) {
   const status = panel.querySelector("output");
   const { program } = await api("staking");
   if (!program) {
-    status.textContent = "Mainnet staking deployment pending.";
+    status.textContent = "Use Streamflow to lock $R3D on Solana mainnet.";
+    panel.insertAdjacentHTML("beforeend", `<div class="group">
+      <p>Choose a time-based lock, select the $R3D mint below, and set the unlock time seven days from creation. Select your connected wallet as the recipient to receive the tokens after unlock.</p>
+      <p>Review the recipient, unlock date, and Streamflow and network fees before signing. Tokens stay locked until the chosen date.</p>
+      <code class="hash">${stakeMint}</code>
+      <div class="row">
+        <a class="btn" href="https://app.streamflow.finance/locks" target="_blank" rel="noopener noreferrer">Open Streamflow Locks</a>
+        <a href="https://docs.streamflow.finance/en/articles/9670473-create-a-token-lock" target="_blank" rel="noopener noreferrer">Lock guide</a>
+      </div></div>`);
     return;
   }
+  status.textContent = "Request unstake to start the seven-day cooldown.";
   panel.insertAdjacentHTML("beforeend", `<div class="group">
     <button class="btn" data-position>Load wallet position</button>
     <label>$R3D amount <input inputmode="decimal" disabled></label>
