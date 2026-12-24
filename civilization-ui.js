@@ -1,0 +1,218 @@
+import * as T from "three";
+import { robot, release } from "./scene.js";
+import { genome } from "./physics.js";
+import { colony, cycle } from "./civilization.js";
+
+export function civilization(box, top) {
+  const key = "r3d.civilization.v1";
+  let start = Date.now(),
+    saved = false;
+  try {
+    const previous = Number(localStorage.getItem(key));
+    if (previous > 0 && previous <= start) start = previous;
+    localStorage.setItem(key, String(start));
+    saved = true;
+  } catch {}
+  box.innerHTML =
+    top(
+      "Mission control / Mars",
+      "Martian Civilization",
+      '<a class="btn" href="#missions">Back to missions</a>',
+    ) +
+    `<div class="lab"><section class="panel group"><div class="between"><span class="tag">Ares basin / Fixed orbit</span><span class="mono" id="sol"></span></div>
+ <div id="basin" style="width:min(100%,76vh);margin:auto;aspect-ratio:1.22;background:#21120e;overflow:hidden"></div>
+ <div class="between"><span class="micro">Amber · Ore / Cyan · Ice</span><button id="speed" class="btn">Watch at 4×</button></div></section>
+ <aside class="panel group"><span class="tag">Settlement telemetry</span><h3 id="power"></h3><div id="inventory" class="mono"></div><p id="plan"></p><div class="group" id="crew"></div>
+ <p>Four robots share a depot. Two harvests supply four charging stations. Each new ring shortens the next supply route. After three rings, crews stockpile resources.</p>
+ <small>Autonomous simulation · ${saved ? "Saved on this browser. Elapsed time counts while away." : "Session only. Storage unavailable."}</small></aside></div>`;
+  const find = (id) => box.querySelector("#" + id);
+  const host = find("basin"),
+    renderer = new T.WebGLRenderer({ antialias: true });
+  host.append(renderer.domElement);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-20, 20, 16.4, -16.4, 0.1, 120);
+  camera.position.set(0, 52, 31);
+  camera.lookAt(0, 0, 0);
+  const resize = new ResizeObserver(() =>
+    renderer.setSize(host.clientWidth, host.clientHeight),
+  );
+  resize.observe(host);
+  const light = new T.DirectionalLight(0xffe3cb, 2.4);
+  light.position.set(-9, 13, 4);
+  scene.add(light, new T.HemisphereLight(0xffede1, 0x843929, 1.85));
+  function mesh(geometry, color, x, y, z, lit = true) {
+    const obj = new T.Mesh(
+      geometry,
+      lit
+        ? new T.MeshStandardMaterial({ color, flatShading: true })
+        : new T.MeshBasicMaterial({ color }),
+    );
+    obj.position.set(x, y, z);
+    scene.add(obj);
+    return obj;
+  }
+  const ground = new T.PlaneGeometry(54, 54, 90, 90).rotateX(-Math.PI / 2);
+  const p = ground.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      z = p.getZ(i);
+    p.setY(
+      i,
+      -0.06 +
+        Math.min(1, Math.max(0, (Math.abs(x * z) - 38) / 40)) *
+          (0.55 +
+            0.35 * Math.sin(x + z) +
+            0.36 * Math.cos(z * 0.7) +
+            0.3 * Math.sin(i * 32)),
+    );
+  }
+  ground.computeVertexNormals();
+  mesh(ground, 0xa85438, 0, 0, 0);
+  const ring = (r, c, x, z) =>
+    mesh(
+      new T.RingGeometry(r - 0.055, r, 100).rotateX(-Math.PI / 2),
+      c,
+      x,
+      0.01,
+      z,
+      false,
+    );
+  const rings = [5, 8, 11].map((r) => ring(r, 0xffb57d, 0, 0));
+  for (let i = 0; i < 100; i++) {
+    const x = Math.sin(i * 43) * 19,
+      z = Math.cos(i * 13) * 17;
+    if (Math.abs(x * z) > 60)
+      mesh(
+        new T.DodecahedronGeometry(0.15 + (i % 7) * 0.095),
+        0x58372e,
+        x,
+        0.6,
+        z,
+      );
+  }
+  mesh(new T.CylinderGeometry(1.2, 1.45, 0.42, 8), 0x312520, 0, 0.2, 0);
+  mesh(new T.SphereGeometry(1.05, 12, 6), 0xffe2c4, 0, 0.39, 0);
+  ring(1.6, 0xff5522, 0, 0);
+  const colors = ["#ff7046", "#70eaff", "#ffd260", "#cca5ff"];
+  const bots = colors.map((color, i) => {
+    const a = (i * Math.PI) / 2 - Math.PI / 2,
+      x = Math.cos(a),
+      z = Math.sin(a);
+    for (let k = 0; k < 9; k++)
+      mesh(
+        new T.OctahedronGeometry(0.36 + (k % 3) * 0.12),
+        i % 2 ? 0x7bedff : 0xffac33,
+        x * 14 + Math.sin(k * 5),
+        0.26,
+        z * 14 + Math.cos(k * 5),
+      );
+    const pads = [5, 8, 11].map((r) => [
+      ring(1, color, x * r, z * r),
+      mesh(
+        new T.CylinderGeometry(0.73, 0.85, 0.15, 8),
+        0x252427,
+        x * r,
+        0.03,
+        z * r,
+      ),
+      mesh(
+        new T.BoxGeometry(0.36, 0.85, 0.36),
+        0xe0d6c2,
+        x * r + 0.92,
+        0.4,
+        z * r,
+      ),
+      mesh(new T.SphereGeometry(0.16), color, x * r + 0.92, 0.92, z * r, false),
+    ]);
+    const g = genome(40 + i),
+      b = robot(g),
+      unit = new T.Group();
+    scene.add(unit);
+    unit.add(b.body, ...b.legs.flat());
+    return { unit, b, g, pads, halo: ring(0.94, color, 0, 0) };
+  });
+  let speed = 1,
+    last = Date.now(),
+    elapsed = (last - start) / 1000,
+    frame,
+    prev = -1;
+  find("speed").onclick = () => {
+    speed = speed === 1 ? 4 : 1;
+    find("speed").textContent = speed === 1 ? "Watch at 4×" : "Return to 1×";
+  };
+  function draw() {
+    const now = Date.now();
+    elapsed += Math.max(0, now - last) * 0.001 * speed;
+    last = now;
+    const s = colony(elapsed);
+    rings.forEach((r, i) => (r.visible = i < s.stations / 4));
+    s.crews.forEach(({ x, z, heading, walking }, i) => {
+      const { unit, b, g, pads, halo } = bots[i];
+      pads.forEach((pad, j) =>
+        pad.forEach((m) => (m.visible = j < s.stations / 4)),
+      );
+      halo.position.set(x, 0.13, z);
+      unit.position.set(x, 0.05 + g.leg * 1.83, z);
+      unit.rotation.y = heading;
+      b.lidar.rotation.y = elapsed * 4;
+      b.legs.forEach((pair, j) => {
+        let u = j < 2 ? g.length * 0.39 : -g.length * 0.39,
+          v = 0;
+        const step = walking
+          ? Math.sin(elapsed * 13 + (j === 0 || j === 3 ? 0 : Math.PI)) * 0.4
+          : 0;
+        pair.forEach((leg, k) => {
+          const angle = step + (k ? -0.42 : 0.42);
+          const dx = Math.sin(angle) * g.leg,
+            dy = -Math.cos(angle) * g.leg;
+          leg.rotation.z = angle;
+          leg.position.set(
+            u + dx / 2,
+            v + dy / 2,
+            (j % 2 ? -1 : 1) * (g.width / 2 + 0.05),
+          );
+          u += dx;
+          v += dy;
+        });
+      });
+    });
+    if (prev !== Math.floor(elapsed)) {
+      prev = Math.floor(elapsed);
+      if (saved)
+        try {
+          const origin = Math.min(
+            Number(localStorage.getItem(key)) || now,
+            now - elapsed * 1000,
+          );
+          elapsed = (now - origin) / 1000;
+          localStorage.setItem(key, String(origin));
+        } catch {}
+      find("sol").textContent =
+        "Circuit " + (s.rounds + 1) + " / " + Math.ceil(cycle - s.phase) + "s";
+      find("power").textContent = s.stations + " / 12 charging stations";
+      find("inventory").textContent = s.stock + " ore · " + s.stock + " ice";
+      find("plan").textContent =
+        s.level === 3
+          ? "All sectors powered. Building reserves."
+          : s.building
+            ? "Deploying ring " + (s.level + 1)
+            : "Collecting supplies for ring " + (s.level + 1);
+      find("crew").innerHTML = s.crews
+        .map(
+          (b, i) =>
+            `<div class="between"><strong style="color:${colors[i]}">${b.name}</strong><span>${b.task}</span><small>${b.battery}%</small></div>`,
+        )
+        .join("");
+    }
+    renderer.render(scene, camera);
+    frame = requestAnimationFrame(draw);
+  }
+  draw();
+  return () => {
+    cancelAnimationFrame(frame);
+    resize.disconnect();
+    release(scene);
+    renderer.dispose();
+  };
+}

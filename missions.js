@@ -30,7 +30,7 @@ export function missions({
         button("go", "Run mission", "solid"),
     ) +
     `<section class="expedition">
-      <div class="expTop"><strong>Mars Expedition Campaign</strong><span id="progress" class="micro"></span>
+      <div class="expTop"><strong>Mars Expedition Campaign</strong><a class="btn" href="#missions/civilization">Martian Civilization</a><span id="progress" class="micro"></span>
       <select id="stage" aria-label="Expedition mission"></select>${button("deploy", "Start campaign", "solid")}${button("patrol", "Free patrol")}</div>
       <div id="stages"></div><div id="brief"></div><output id="result" aria-live="polite"></output></section>
       <section class="expedition planetary">

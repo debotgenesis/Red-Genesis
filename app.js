@@ -793,12 +793,12 @@ async function route(e) {
   const page = location.hash.slice(1),
     labMode = page === "laboratory" || page === "evolution";
   const overview =
-    !labMode && !["research", "genomes", "missions", "train", "arena", "economy", "trials"].includes(page);
+    !labMode && !["research", "genomes", "missions", "train", "arena", "economy", "trials", "missions/civilization"].includes(page);
   $("nav").classList.remove("open");
   for (const a of $("nav").children)
     a.classList.toggle(
       "active",
-      a.hash === "#" + (overview ? "overview" : page),
+      a.hash === "#" + (overview ? "overview" : page.split("/")[0]),
     );
   $("overview").hidden = !overview;
   box.hidden = overview;
@@ -812,6 +812,10 @@ async function route(e) {
     else if (page === "train") premium({box,record:record(active),choose,connect,who:()=>user});
     else if (labMode) await lab(page === "evolution", v, !!e?.oldURL);
     else if (page === "genomes") await genomes(v);
+    else if (page === "missions/civilization") {
+      const { civilization } = await import("./civilization-ui.js");
+      if (v === version) cleanup = civilization(box, top);
+    }
     else if (page === "trials") {
       const { controllerTrials } = await import("./trials-ui.js");
       if (v === version) cleanup = controllerTrials({ box, top, active, library, connect });
