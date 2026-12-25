@@ -3,8 +3,10 @@ import { robot, release } from "./scene.js";
 import { genome } from "./physics.js";
 import { colony, cycle } from "./civilization.js";
 
-export function civilization(box, top) {
-  const key = "r3d.civilization.v1";
+import { factory } from "./factory.js";
+import { foundry } from "./factory-view.js";
+export function civilization(box, top, manufacturing = false) {
+  const key = manufacturing ? "r3d.factory.v1" : "r3d.civilization.v1";
   let start = Date.now(),
     saved = false;
   try {
@@ -16,14 +18,17 @@ export function civilization(box, top) {
   box.innerHTML =
     top(
       "Mission control / Mars",
-      "Martian Civilization",
-      '<a class="btn" href="#missions">Back to missions</a>',
+      manufacturing ? "Robot Manufacturing" : "Martian Civilization",
+      (manufacturing
+        ? '<a class="btn" href="#missions/civilization">Civilization</a>'
+        : '<a class="btn" href="#missions/manufacturing">Open factory</a>') +
+        '<a class="btn" href="#missions">Back to missions</a>',
     ) +
     `<div class="lab"><section class="panel group"><div class="between"><span class="tag">Ares basin / Fixed orbit</span><span class="mono" id="sol"></span></div>
  <div id="basin" style="width:min(100%,76vh);margin:auto;aspect-ratio:1.22;background:#21120e;overflow:hidden"></div>
  <div class="between"><span class="micro">Amber · Ore / Cyan · Ice</span><button id="speed" class="btn">Watch at 4×</button></div></section>
- <aside class="panel group"><span class="tag">Settlement telemetry</span><h3 id="power"></h3><div id="inventory" class="mono"></div><p id="plan"></p><div class="group" id="crew"></div>
- <p>Four robots share a depot. Two harvests supply four charging stations. Each new ring shortens the next supply route. After three rings, crews stockpile resources.</p>
+ <aside class="panel group">${manufacturing ? '<span class="tag">Assembly telemetry</span><h3 id="pop"></h3><progress id="population" max="64" style="width:100%;accent-color:#ff5522"></progress><div id="roles" class="mono"></div><div id="production"></div>' : '<span class="tag">Settlement telemetry</span>'}<h3 id="power"></h3><div id="inventory" class="mono"></div><p id="plan"></p><div class="group" id="crew"></div>
+ ${manufacturing ? "<p>Four founders start with 12 charging stations. Each circuit delivers two ore and two ice, enough for one robot. Miner and hauler pairs add one of each per circuit. Every two assemblers open another bay, up to four.</p>" : "<p>Four robots share a depot. Two harvests supply four charging stations. Each new ring shortens the next supply route. After three rings, crews stockpile resources.</p>"}
  <small>Autonomous simulation · ${saved ? "Saved on this browser. Elapsed time counts while away." : "Session only. Storage unavailable."}</small></aside></div>`;
   const find = (id) => box.querySelector("#" + id);
   const host = find("basin"),
@@ -60,7 +65,15 @@ export function civilization(box, top) {
     p.setY(
       i,
       -0.06 +
-        Math.min(1, Math.max(0, (Math.abs(x * z) - 38) / 40)) *
+        Math.min(
+          1,
+          Math.max(
+            0,
+            (manufacturing
+              ? (Math.hypot(x, z) - 14.8) * 16
+              : Math.abs(x * z) - 38) / 40,
+          ),
+        ) *
           (0.55 +
             0.35 * Math.sin(x + z) +
             0.36 * Math.cos(z * 0.7) +
@@ -82,7 +95,7 @@ export function civilization(box, top) {
   for (let i = 0; i < 100; i++) {
     const x = Math.sin(i * 43) * 19,
       z = Math.cos(i * 13) * 17;
-    if (Math.abs(x * z) > 60)
+    if (manufacturing ? Math.hypot(x, z) > 15.6 : Math.abs(x * z) > 60)
       mesh(
         new T.DodecahedronGeometry(0.15 + (i % 7) * 0.095),
         0x58372e,
@@ -132,20 +145,28 @@ export function civilization(box, top) {
     unit.add(b.body, ...b.legs.flat());
     return { unit, b, g, pads, halo: ring(0.94, color, 0, 0) };
   });
+  const assemble = manufacturing ? foundry(scene, mesh) : null;
   let speed = 1,
     last = Date.now(),
     elapsed = (last - start) / 1000,
     frame,
     prev = -1;
   find("speed").onclick = () => {
-    speed = speed === 1 ? 4 : 1;
-    find("speed").textContent = speed === 1 ? "Watch at 4×" : "Return to 1×";
+    speed = speed === 1 ? 4 : manufacturing && speed === 4 ? 16 : 1;
+    find("speed").textContent =
+      speed === 1
+        ? "Watch at 4×"
+        : manufacturing && speed === 4
+          ? "Watch at 16×"
+          : "Return to 1×";
   };
   function draw() {
     const now = Date.now();
     elapsed += Math.max(0, now - last) * 0.001 * speed;
     last = now;
-    const s = colony(elapsed);
+    const s = colony(elapsed + (manufacturing ? 9 * cycle : 0));
+    const line = manufacturing ? factory(elapsed) : null;
+    if (line) assemble(line, elapsed);
     rings.forEach((r, i) => (r.visible = i < s.stations / 4));
     s.crews.forEach(({ x, z, heading, walking }, i) => {
       const { unit, b, g, pads, halo } = bots[i];
@@ -198,6 +219,42 @@ export function civilization(box, top) {
           : s.building
             ? "Deploying ring " + (s.level + 1)
             : "Collecting supplies for ring " + (s.level + 1);
+      if (line) {
+        const total = 4 + line.births.length;
+        find("pop").textContent = total + " / 64 robots";
+        find("population").value = total;
+        find("roles").innerHTML =
+          '<span style="color:#ffb238">' +
+          line.miners +
+          ' miners</span> · <span style="color:#61eaff">' +
+          line.haulers +
+          ' haulers</span> · <span style="color:#bd94ff">' +
+          line.assemblers +
+          " assemblers</span>";
+        find("inventory").textContent =
+          line.ore + " ore · " + line.ice + " ice in reserve";
+        find("production").textContent =
+          line.births.length +
+          " built · " +
+          line.capacity +
+          " / 4 bays online · " +
+          speed +
+          "×";
+        find("plan").textContent =
+          total === 64
+            ? "Fleet complete · Stockpiling resources"
+            : line.queue
+              ? "Assembling " +
+                line.queue +
+                " · " +
+                Math.ceil(20 - line.phase) +
+                "s until deployment"
+              : "Next delivery · +" +
+                (2 + line.teams) +
+                " ore / +" +
+                (2 + line.teams) +
+                " ice";
+      }
       find("crew").innerHTML = s.crews
         .map(
           (b, i) =>
