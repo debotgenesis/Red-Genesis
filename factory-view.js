@@ -42,7 +42,7 @@ export function foundry(scene, mesh) {
     );
     parts.setColorAt(count++, color.setHex(c));
   }
-  return (state, time) => {
+  return (state, time, fleet) => {
     count = 0;
     bays.forEach(({ beam, core }, i) => {
       const active = (i - (state.births.length % 4) + 4) % 4 < state.queue;
@@ -86,7 +86,12 @@ export function foundry(scene, mesh) {
       part(0, 0.17, 0, 0.57, 0.09, 0.37, colors[role]);
       for (const a of [-1, 1])
         for (const b of [-1, 1]) {
-          const step = 0.48 * a * b * Math.sin(12 * time);
+          const g = fleet?.[id + 4].g;
+          const step =
+            (g?.stride ?? 0.48) *
+            a *
+            b *
+            Math.sin((g ? 2 * Math.PI * g.frequency : 12) * time);
           part(
             a * 0.28,
             -0.08,

@@ -1,3 +1,4 @@
+import { training } from "./lineage-ui.js";
 import * as T from "three";
 import { robot, release } from "./scene.js";
 import { genome } from "./physics.js";
@@ -5,23 +6,35 @@ import { colony, cycle } from "./civilization.js";
 
 import { factory } from "./factory.js";
 import { foundry } from "./factory-view.js";
-export function civilization(box, top, manufacturing = false) {
+export function civilization(
+  box,
+  top,
+  manufacturing = false,
+  evolving = false,
+) {
   const key = manufacturing ? "r3d.factory.v1" : "r3d.civilization.v1";
   let start = Date.now(),
     saved = false;
-  try {
-    const previous = Number(localStorage.getItem(key));
-    if (previous > 0 && previous <= start) start = previous;
-    localStorage.setItem(key, String(start));
-    saved = true;
-  } catch {}
+  if (!evolving)
+    try {
+      const previous = Number(localStorage.getItem(key));
+      if (previous > 0 && previous <= start) start = previous;
+      localStorage.setItem(key, String(start));
+      saved = true;
+    } catch {}
   box.innerHTML =
     top(
       "Mission control / Mars",
-      manufacturing ? "Robot Manufacturing" : "Martian Civilization",
-      (manufacturing
-        ? '<a class="btn" href="#missions/civilization">Civilization</a>'
-        : '<a class="btn" href="#missions/manufacturing">Open factory</a>') +
+      evolving
+        ? "Autonomous Robot Evolution"
+        : manufacturing
+          ? "Robot Manufacturing"
+          : "Martian Civilization",
+      (evolving
+        ? '<a class="btn" href="#missions/manufacturing">Factory</a>'
+        : manufacturing
+          ? '<a class="btn" href="#missions/civilization">Civilization</a><a class="btn" href="#missions/robot-evolution">Start evolution</a>'
+          : '<a class="btn" href="#missions/manufacturing">Open factory</a>') +
         '<a class="btn" href="#missions">Back to missions</a>',
     ) +
     `<div class="lab"><section class="panel group"><div class="between"><span class="tag">Ares basin / Fixed orbit</span><span class="mono" id="sol"></span></div>
@@ -146,6 +159,8 @@ export function civilization(box, top, manufacturing = false) {
     return { unit, b, g, pads, halo: ring(0.94, color, 0, 0) };
   });
   const assemble = manufacturing ? foundry(scene, mesh) : null;
+  const run = evolving ? training(box.querySelector("aside.panel")) : null;
+  if (run) find("speed").hidden = true;
   let speed = 1,
     last = Date.now(),
     elapsed = (last - start) / 1000,
@@ -162,11 +177,27 @@ export function civilization(box, top, manufacturing = false) {
   };
   function draw() {
     const now = Date.now();
-    elapsed += Math.max(0, now - last) * 0.001 * speed;
+    if (!run?.paused) elapsed += Math.max(0, now - last) * 0.001 * speed;
     last = now;
     const s = colony(elapsed + (manufacturing ? 9 * cycle : 0));
-    const line = manufacturing ? factory(elapsed) : null;
-    if (line) assemble(line, elapsed);
+    const active = run?.state;
+    const line = run
+      ? (active?.line ?? factory(0))
+      : manufacturing
+        ? factory(elapsed)
+        : null;
+    if (run) {
+      for (const birth of line.births)
+        birth.born = run.births[birth.id] ??= elapsed;
+      find("sol").textContent = active
+        ? "Generation " +
+          active.generation +
+          " / " +
+          active.fleet.length +
+          " units"
+        : "Founders";
+    }
+    if (line) assemble(line, elapsed, active?.fleet);
     rings.forEach((r, i) => (r.visible = i < s.stations / 4));
     s.crews.forEach(({ x, z, heading, walking }, i) => {
       const { unit, b, g, pads, halo } = bots[i];
@@ -180,8 +211,12 @@ export function civilization(box, top, manufacturing = false) {
       b.legs.forEach((pair, j) => {
         let u = j < 2 ? g.length * 0.39 : -g.length * 0.39,
           v = 0;
+        const controller = active?.fleet[i].g;
         const step = walking
-          ? Math.sin(elapsed * 13 + (j === 0 || j === 3 ? 0 : Math.PI)) * 0.4
+          ? Math.sin(
+              elapsed * (controller ? controller.frequency * 2 * Math.PI : 13) +
+                (j === 0 || j === 3 ? 0 : Math.PI),
+            ) * (controller?.stride ?? 0.4)
           : 0;
         pair.forEach((leg, k) => {
           const angle = step + (k ? -0.42 : 0.42);
@@ -198,7 +233,7 @@ export function civilization(box, top, manufacturing = false) {
         });
       });
     });
-    if (prev !== Math.floor(elapsed)) {
+    if (!run && prev !== Math.floor(elapsed)) {
       prev = Math.floor(elapsed);
       if (saved)
         try {
@@ -267,6 +302,7 @@ export function civilization(box, top, manufacturing = false) {
   }
   draw();
   return () => {
+    run?.stop();
     cancelAnimationFrame(frame);
     resize.disconnect();
     release(scene);
