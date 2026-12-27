@@ -72,9 +72,18 @@ export function foundry(scene, mesh) {
         v = radius * Math.sin(angle);
       const sx = Math.sign(x),
         sz = Math.sign(z);
+      const design = fleet?.[id + 4];
+      const shape = design?.hip ? design.g : null;
+      const height = shape ? shape.leg / 0.36 : 1;
+      pose.scale.set(
+        shape ? shape.length : 1,
+        height,
+        shape ? shape.width / 0.45 : 1,
+      );
+      const mount = (0.28 * (design?.hip ?? 0.4)) / 0.4;
       pose.position.set(
         x + (sx * u - x) * progress,
-        0.38,
+        0.38 * height,
         z + (sz * v - z) * progress,
       );
       pose.rotation.y =
@@ -93,7 +102,7 @@ export function foundry(scene, mesh) {
             b *
             Math.sin((g ? 2 * Math.PI * g.frequency : 12) * time);
           part(
-            a * 0.28,
+            a * mount,
             -0.08,
             b * 0.24,
             0.105,
@@ -103,7 +112,7 @@ export function foundry(scene, mesh) {
             0.55 + step,
           );
           part(
-            a * 0.28 + 0.06 + step * 0.24,
+            a * mount + 0.06 + step * 0.24,
             -0.26,
             b * 0.24,
             0.09,

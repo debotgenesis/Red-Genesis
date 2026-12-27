@@ -1,3 +1,4 @@
+import { researchRun } from "./rd-ui.js";
 import { training } from "./lineage-ui.js";
 import * as T from "three";
 import { robot, release } from "./scene.js";
@@ -11,6 +12,7 @@ export function civilization(
   top,
   manufacturing = false,
   evolving = false,
+  research = false,
 ) {
   const key = manufacturing ? "r3d.factory.v1" : "r3d.civilization.v1";
   let start = Date.now(),
@@ -25,11 +27,13 @@ export function civilization(
   box.innerHTML =
     top(
       "Mission control / Mars",
-      evolving
-        ? "Autonomous Robot Evolution"
-        : manufacturing
-          ? "Robot Manufacturing"
-          : "Martian Civilization",
+      research
+        ? "Autonomous Robot R&D"
+        : evolving
+          ? "Autonomous Robot Evolution"
+          : manufacturing
+            ? "Robot Manufacturing"
+            : "Martian Civilization",
       (evolving
         ? '<a class="btn" href="#missions/manufacturing">Factory</a>'
         : manufacturing
@@ -159,7 +163,11 @@ export function civilization(
     return { unit, b, g, pads, halo: ring(0.94, color, 0, 0) };
   });
   const assemble = manufacturing ? foundry(scene, mesh) : null;
-  const run = evolving ? training(box.querySelector("aside.panel")) : null;
+  const run = research
+    ? researchRun(box)
+    : evolving
+      ? training(box.querySelector("aside.panel"))
+      : null;
   if (run) find("speed").hidden = true;
   let speed = 1,
     last = Date.now(),

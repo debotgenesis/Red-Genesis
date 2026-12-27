@@ -69,7 +69,8 @@ const pose = (b) => ({
   rotation: { ...b.rotation() },
 });
 const grav = { Mars: 3.71, Earth: 9.81, Moon: 1.62 };
-export function create(g, world = "Mars", seed = 42, fleet, test) {
+export function create(g, world = "Mars", seed = 42, fleet, test, hip = 0.4) {
+  if (!Number.isFinite(hip) || hip < 0.32 || hip > 0.44) throw Error("Invalid hip offset");
   const ground = (x, z) =>
     test ? surface(test.course, x, z, seed) : terrain(x, z, seed);
   if (!valid(g) || !Object.hasOwn(grav, world) || !Number.isSafeInteger(seed))
@@ -160,7 +161,7 @@ export function create(g, world = "Mars", seed = 42, fleet, test) {
   }
   for (const front of [1, -1])
     for (const side of [1, -1]) {
-      const x = front * 0.4 * g.length,
+      const x = front * hip * g.length,
         z = side * (g.width / 2 + 0.068);
       const upper = part(
         x + s,

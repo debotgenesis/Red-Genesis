@@ -1,6 +1,6 @@
 import { init, create, breed } from "./physics.js";
-export function evaluate(g, world, seed) {
-  const sim = create(g, world, seed);
+export function evaluate(g, world, seed, hip) {
+  const sim = create(g, world, seed, undefined, undefined, hip);
   try {
     let metrics;
     for (let i = 0; i < 360; i++) metrics = sim.step();

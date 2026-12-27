@@ -793,7 +793,7 @@ async function route(e) {
   const page = location.hash.slice(1),
     labMode = page === "laboratory" || page === "evolution";
   const overview =
-    !labMode && !["research", "genomes", "missions", "train", "arena", "economy", "trials", "missions/civilization", "missions/manufacturing", "missions/robot-evolution"].includes(page);
+    !labMode && !["research", "genomes", "missions", "train", "arena", "economy", "trials", "missions/civilization", "missions/manufacturing", "missions/robot-evolution", "missions/robot-rd"].includes(page);
   $("nav").classList.remove("open");
   for (const a of $("nav").children)
     a.classList.toggle(
@@ -812,9 +812,9 @@ async function route(e) {
     else if (page === "train") premium({box,record:record(active),choose,connect,who:()=>user});
     else if (labMode) await lab(page === "evolution", v, !!e?.oldURL);
     else if (page === "genomes") await genomes(v);
-    else if (page === "missions/civilization" || page === "missions/manufacturing" || page === "missions/robot-evolution") {
+    else if (page === "missions/civilization" || page === "missions/manufacturing" || page === "missions/robot-evolution" || page === "missions/robot-rd") {
       const { civilization } = await import("./civilization-ui.js");
-      if (v === version) cleanup = civilization(box, top, page !== "missions/civilization", page === "missions/robot-evolution");
+      if (v === version) cleanup = civilization(box, top, page !== "missions/civilization", page === "missions/robot-evolution" || page === "missions/robot-rd", page === "missions/robot-rd");
     }
     else if (page === "trials") {
       const { controllerTrials } = await import("./trials-ui.js");
