@@ -163,7 +163,7 @@ export function rescueLab(box, top) {
       position = Math.min(
         end,
         position +
-          Math.min(now - last, 100) * 0.002 * Number(get("Rate").value),
+          Math.max(0, Math.min(now - last, 100)) * 0.002 * Number(get("Rate").value),
       );
     last = now;
     if (position >= end) setPlaying(false);
