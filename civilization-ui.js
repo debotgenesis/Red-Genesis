@@ -1,3 +1,4 @@
+import { transferRun } from "./transfer-ui.js";
 import { researchRun } from "./rd-ui.js";
 import { training } from "./lineage-ui.js";
 import * as T from "three";
@@ -13,6 +14,7 @@ export function civilization(
   manufacturing = false,
   evolving = false,
   research = false,
+  transfer = null,
 ) {
   const key = manufacturing ? "r3d.factory.v1" : "r3d.civilization.v1";
   let start = Date.now(),
@@ -27,7 +29,7 @@ export function civilization(
   box.innerHTML =
     top(
       "Mission control / Mars",
-      research
+      transfer ? "Robot Intelligence Transfer" : research
         ? "Autonomous Robot R&D"
         : evolving
           ? "Autonomous Robot Evolution"
@@ -163,7 +165,7 @@ export function civilization(
     return { unit, b, g, pads, halo: ring(0.94, color, 0, 0) };
   });
   const assemble = manufacturing ? foundry(scene, mesh) : null;
-  const run = research
+  const run = transfer ? transferRun(box,transfer) : research
     ? researchRun(box)
     : evolving
       ? training(box.querySelector("aside.panel"))
@@ -198,7 +200,7 @@ export function civilization(
       for (const birth of line.births)
         birth.born = run.births[birth.id] ??= elapsed;
       find("sol").textContent = active
-        ? "Generation " +
+        ? (transfer ? "Batch " : "Generation ") +
           active.generation +
           " / " +
           active.fleet.length +
