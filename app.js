@@ -793,7 +793,7 @@ async function route(e) {
   const page = location.hash.slice(1),
     labMode = page === "laboratory" || page === "evolution";
   const overview =
-    !labMode && !["research", "genomes", "missions", "train", "arena", "economy", "trials", "missions/civilization", "missions/manufacturing", "missions/robot-evolution", "missions/robot-rd", "missions/transfer", "missions/rescue"].includes(page);
+    !labMode && !["research", "genomes", "missions", "train", "arena", "economy", "trials", "missions/civilization", "missions/manufacturing", "missions/robot-evolution", "missions/robot-rd", "missions/transfer", "missions/plasticity", "missions/rescue"].includes(page);
   $("nav").classList.remove("open");
   for (const a of $("nav").children)
     a.classList.toggle(
@@ -812,6 +812,10 @@ async function route(e) {
     else if (page === "train") premium({box,record:record(active),choose,connect,who:()=>user});
     else if (labMode) await lab(page === "evolution", v, !!e?.oldURL);
     else if (page === "genomes") await genomes(v);
+    else if (page === "missions/plasticity") {
+      const { plasticity } = await import("./plastic-ui.js");
+      if (v === version) cleanup = plasticity(box, top);
+    }
     else if (page === "missions/rescue") {
       const { rescueLab } = await import("./rescue-ui.js");
       if (v === version) cleanup = rescueLab(box, top);

@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { init } from "./physics.js";
+import { calibrate, train, recovery, trial } from "./plastic.js";
+test("fault is persistent and retraining preserves pre-update motion", async () => {
+  await init();
+  const cfg = { leg: 1, mode: "leg", friction: 0.45 };
+  const { ref, fixed } = calibrate(cfg);
+  assert.deepEqual(ref.frames.slice(0, 60), fixed.frames.slice(0, 60));
+  let count = 0;
+  const best = train(cfg, () => count++, fixed);
+  assert.equal(count, 24);
+  assert.deepEqual(best.frames.slice(0, 64), fixed.frames.slice(0, 64));
+  assert.deepEqual(best.weights.slice(12, 24), fixed.weights.slice(12, 24));
+  assert(best.frames.slice(60).every((f) => !f.torques[2] && !f.torques[3]));
+  assert.equal(recovery(fixed, ref).percent, 0);
+  assert(recovery(best, ref).seconds > 0);
+  assert.deepEqual(trial(cfg, best.weights).frames, best.frames);
+  const knee = trial({ ...cfg, mode: "knee" });
+  assert(knee.frames.slice(60).every((f) => !f.torques[3]));
+  assert(knee.frames.slice(60).some((f) => f.torques[2]));
+});

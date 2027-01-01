@@ -39,6 +39,16 @@ export function trialView(container, controller, task) {
   }
   const bot = robot(controller);
   stage.add(bot.body, ...bot.legs.flat());
+  const faultRing = task.recovery ? new T.Mesh(
+    new T.RingGeometry(0.18, 0.215, 32),
+    new T.MeshBasicMaterial({ color: 0xff5522, depthTest: false }),
+  ) : null;
+  if (faultRing) {
+    faultRing.visible = false;
+    faultRing.quaternion.copy(camera.quaternion);
+    faultRing.renderOrder = 100;
+    stage.add(faultRing);
+  }
   let current;
   function draw(frame) {
     current = frame;
@@ -55,6 +65,10 @@ export function trialView(container, controller, task) {
     if (crossing) {
       const [x, z, , h] = crossingObstacle(frame.time, task.seed);
       crossing.position.set(x, ground(x, z) + h / 2, z);
+    }
+    if (faultRing) {
+      faultRing.visible = frame.time > 3;
+      if (faultRing.visible) faultRing.position.copy(frame.legs[frame.failedLeg].lower.position);
     }
     renderer.render(stage, camera);
   }

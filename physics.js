@@ -78,6 +78,7 @@ export function create(g, world = "Mars", seed = 42, fleet, test, hip = 0.4) {
   const sim = fleet?.sim ?? new R.World(V(0, -grav[world], 0));
   sim.timestep = 1 / 60;
   sim.numSolverIterations = 8;
+  let floor;
   if (!fleet) {
     const points = [],
       idx = [],
@@ -90,7 +91,7 @@ export function create(g, world = "Mars", seed = 42, fleet, test, hip = 0.4) {
         const k = i * cols + j;
         if (i && j) idx.push(k - cols - 1, k - 1, k, k - cols - 1, k, k - cols);
       }
-    sim.createCollider(
+    floor = sim.createCollider(
       R.ColliderDesc.trimesh(new Float32Array(points), new Uint32Array(idx))
         .setFriction(1.2)
         .setCollisionGroups(0x10002),
@@ -226,6 +227,10 @@ export function create(g, world = "Mars", seed = 42, fleet, test, hip = 0.4) {
         true,
       );
     }
+    const fault = test?.fault;
+    if (fault && ticks === fault.tick) floor.setFriction(fault.friction);
+    const strength = i => fault && ticks >= fault.tick && (i >> 1) === fault.leg
+      ? (fault.mode === "leg" || i % 2 ? 0 : 1) : 1;
     const inputs = [
       Math.sin(phase),
       Math.cos(phase),
@@ -255,7 +260,7 @@ export function create(g, world = "Mars", seed = 42, fleet, test, hip = 0.4) {
         (i % 2 ? -2 * flex : flex + ramp * g.stride * inputs[1] * side) +
         a * 0.18;
       targets.push(target);
-      joints[i].j.configureMotorPosition(target, 190, 5);
+      joints[i].j.configureMotorPosition(target, 190 * strength(i), 5 * strength(i));
     }
     if (fleet) return read;
     if (test?.impulse && ticks === 120)
@@ -283,13 +288,13 @@ export function create(g, world = "Mars", seed = 42, fleet, test, hip = 0.4) {
           (bv.x - av.x) * 2 * (p.x * p.z + p.y * p.w) +
           (bv.y - av.y) * 2 * (p.y * p.z - p.x * p.w) +
           (bv.z - av.z) * (1 - 2 * (p.x * p.x + p.y * p.y));
-        const torque =
+        const torque = strength(i) * (
           190 *
             Math.atan2(
               Math.sin(targets[i] - angle),
               Math.cos(targets[i] - angle),
             ) -
-          5 * omega;
+          5 * omega);
         energy += Math.abs(omega * torque) / 60;
         return torque;
       });
